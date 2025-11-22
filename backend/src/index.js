@@ -301,12 +301,13 @@ app.post('/api/sixt/vehicles', async (req, res) => {
             isRecommended: vehicle.isRecommended,
             isNewCar: vehicle.isNewCar,
             attributes: vehicle.attributes || [],
-            // Pricing information
-            price: pricing.displayPrice?.amount || pricing.totalPrice?.amount || 0,
-            dailyRate: pricing.displayPrice?.amount || pricing.totalPrice?.amount || 0,
-            rate: pricing.displayPrice?.amount || pricing.totalPrice?.amount || 0,
+            // Pricing information - try displayPrice first, then listPrice, then totalPrice
+            price: pricing.displayPrice?.amount || pricing.listPrice?.amount || pricing.totalPrice?.amount || 0,
+            dailyRate: pricing.displayPrice?.amount || pricing.listPrice?.amount || pricing.totalPrice?.amount || 0,
+            rate: pricing.displayPrice?.amount || pricing.listPrice?.amount || pricing.totalPrice?.amount || 0,
             cost: pricing.totalPrice?.amount || 0,
-            currency: pricing.displayPrice?.currency || pricing.totalPrice?.currency || 'EUR',
+            listPrice: pricing.listPrice?.amount || 0,
+            currency: pricing.displayPrice?.currency || pricing.listPrice?.currency || pricing.totalPrice?.currency || 'EUR',
             discountPercentage: pricing.discountPercentage || 0,
             pricing: pricing,
             // Original deal info
