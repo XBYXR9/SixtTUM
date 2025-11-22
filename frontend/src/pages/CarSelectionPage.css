@@ -23,12 +23,20 @@
   margin-bottom: 32px;
 }
 
+.vehicle-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 0;
+}
+
 .vehicle-card {
-  background: var(--sixt-bg);
-  border: 1px solid #222;
-  border-radius: 12px;
-  overflow: hidden;
-  transition: transform 0.2s, box-shadow 0.2s;
+  position: relative;
+  background-image: url("frontend/data/sixtcarbackground.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .vehicle-card:hover {
@@ -36,8 +44,32 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
+.vehicle-image-container {
+  width: 100%;
+  height: 200px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+}
+
+.vehicle-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
+}
+
 .vehicle-card-content {
   padding: 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 1;
 }
 
 .vehicle-header {
@@ -72,6 +104,13 @@
 .price-period {
   font-size: 0.75rem;
   color: var(--sixt-muted);
+  margin-top: 2px;
+}
+
+.price-note {
+  font-size: 0.65rem;
+  color: var(--sixt-muted);
+  font-style: italic;
   margin-top: 2px;
 }
 

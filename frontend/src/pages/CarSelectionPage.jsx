@@ -62,9 +62,43 @@ export default function CarSelectionPage() {
 
     try {
       const response = await getBookingVehicles(bookingId);
-      const vehiclesFromApi = Array.isArray(response)
-        ? response
-        : response?.vehicles || response?.data || [];
+      let vehiclesFromApi = [];
+      
+      if (Array.isArray(response)) {
+        vehiclesFromApi = response;
+      } else if (response && typeof response === 'object') {
+        // SIXT API returns vehicles in 'deals' array
+        if (Array.isArray(response.deals)) {
+          vehiclesFromApi = response.deals.map((deal) => {
+            const vehicle = deal.vehicle || {};
+            const pricing = deal.pricing || {};
+            return {
+              id: vehicle.id,
+              _id: vehicle.id,
+              name: vehicle.model || vehicle.brand,
+              model: vehicle.model,
+              brand: vehicle.brand,
+              modelAnnex: vehicle.modelAnnex,
+              category: vehicle.groupType,
+              class: vehicle.groupType,
+              seats: vehicle.passengersCount,
+              passengerCapacity: vehicle.passengersCount,
+              transmission: vehicle.transmissionType,
+              transmissionType: vehicle.transmissionType,
+              fuelType: vehicle.fuelType,
+              fuel: vehicle.fuelType,
+              images: vehicle.images || [],
+              price: pricing.displayPrice?.amount || pricing.listPrice?.amount || pricing.totalPrice?.amount || 0,
+              dailyRate: pricing.displayPrice?.amount || pricing.listPrice?.amount || pricing.totalPrice?.amount || 0,
+              listPrice: pricing.listPrice?.amount || 0,
+              currency: pricing.displayPrice?.currency || pricing.listPrice?.currency || pricing.totalPrice?.currency || 'EUR',
+              pricing: pricing,
+            };
+          });
+        } else {
+          vehiclesFromApi = response.vehicles || response.data || [];
+        }
+      }
 
       setRecommendationResult({
         ...(recommendationResult || {}),
@@ -118,24 +152,38 @@ export default function CarSelectionPage() {
             const vehicleName = vehicle?.name || vehicle?.model || vehicle?.brand || 'Vehicle';
             const modelAnnex = vehicle?.modelAnnex ? ` ${vehicle.modelAnnex}` : '';
             const fullName = vehicleName + modelAnnex;
-            const price = vehicle?.price || vehicle?.dailyRate || vehicle?.rate || vehicle?.cost || vehicle?.pricing?.displayPrice?.amount || 0;
-            const currency = vehicle?.currency || vehicle?.pricing?.displayPrice?.currency || 'EUR';
+            // Try multiple price sources: price, dailyRate, rate, listPrice, or pricing object
+            const price = vehicle?.price || vehicle?.dailyRate || vehicle?.rate || vehicle?.listPrice || vehicle?.cost || vehicle?.pricing?.displayPrice?.amount || vehicle?.pricing?.listPrice?.amount || 0;
+            const currency = vehicle?.currency || vehicle?.pricing?.displayPrice?.currency || vehicle?.pricing?.listPrice?.currency || 'EUR';
             const category = vehicle?.category || vehicle?.class || 'Standard';
             const seats = vehicle?.seats || vehicle?.passengerCapacity || 'N/A';
             const transmission = vehicle?.transmission || vehicle?.transmissionType || '';
             const fuelType = vehicle?.fuelType || vehicle?.fuel || '';
 
+            const imageUrl = vehicle?.images?.[0] || vehicle?.image || null;
+            const hasPrice = price > 0 || vehicle?.listPrice > 0;
+            const displayPrice = price > 0 ? price : vehicle?.listPrice || 0;
+
             return (
               <div key={vehicleId} className="vehicle-card">
+                {imageUrl && (
+                  <div className="vehicle-image-container">
+                    <img src='frontend/data/sixtcarbackground.jpg' className="background-image" />
+                    <img src={imageUrl} alt={fullName} className="vehicle-image" />
+                  </div>
+                )}
                 <div className="vehicle-card-content">
                   <div className="vehicle-header">
                     <h3>{fullName}</h3>
-                    {price > 0 && (
+                    {hasPrice && (
                       <div className="vehicle-price">
                         <span className="price-amount">
-                          {typeof price === 'number' ? `${currency === 'EUR' ? '€' : currency === 'USD' ? '$' : currency}${price.toFixed(2)}` : price}
+                          {typeof displayPrice === 'number' ? `${currency === 'EUR' ? '€' : currency === 'USD' ? '$' : currency}${displayPrice.toFixed(2)}` : displayPrice}
                         </span>
                         <span className="price-period">/day</span>
+                        {vehicle?.listPrice && price === 0 && vehicle.listPrice > 0 && (
+                          <span className="price-note">List price</span>
+                        )}
                       </div>
                     )}
                   </div>
