@@ -11,7 +11,7 @@ export default function SummaryPage() {
     <div className="stage-card">
       <div className="stage-header">
         <div>
-          <p className="eyebrow">Step 6 · Confirmation</p>
+          <p className="eyebrow">Step 7 · Confirmation</p>
           <h2>Booking summary</h2>
           <p className="muted">Your choices are stored with SIXT. You can still control the vehicle remotely.</p>
         </div>

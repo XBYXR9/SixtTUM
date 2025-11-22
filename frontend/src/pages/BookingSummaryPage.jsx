@@ -32,6 +32,7 @@ export default function BookingSummaryPage() {
       <p className="eyebrow">SmartGuard summary</p>
       <h2>Booking confirmed</h2>
       <p className="muted">{bookingReference ? `Reference: ${bookingReference}` : 'Your selections were saved.'}</p>
+      <p className="muted payment-note">Payment was collected via a placeholder checkout. No real charge was made.</p>
 
       <div className="summary-grid">
         <div>

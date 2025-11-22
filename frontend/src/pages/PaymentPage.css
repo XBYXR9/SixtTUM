@@ -1,0 +1,219 @@
+@import '../styles/theme.css';
+
+.stage-card {
+  border: 1px solid #222;
+  border-radius: 16px;
+  background: var(--sixt-bg-alt);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pill {
+  padding: 8px 12px;
+  background: var(--sixt-bg);
+  border: 1px solid #222;
+  border-radius: 999px;
+}
+
+.ghost {
+  background: transparent;
+  color: var(--sixt-text);
+  border: 1px solid #222;
+}
+
+.hint-box {
+  border: 1px dashed rgba(255, 95, 0, 0.4);
+  background: rgba(255, 95, 0, 0.08);
+  color: var(--sixt-text);
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+.payment-card {
+  gap: 16px;
+}
+
+.payment-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.payment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 1px solid #222;
+  background: var(--sixt-bg);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.label {
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-size: 0.8rem;
+  color: var(--sixt-muted);
+}
+
+.muted {
+  color: var(--sixt-muted);
+}
+
+.value {
+  font-weight: 700;
+}
+
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #222;
+  border-radius: 10px;
+  background: var(--sixt-bg-alt);
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.card-icons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.card-pill {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid #333;
+  background: rgba(255, 95, 0, 0.12);
+  color: var(--sixt-text);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field input {
+  border-radius: 8px;
+  padding: 10px;
+  border: 1px solid #333;
+}
+
+.checkbox-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.payment-summary {
+  border: 1px solid #222;
+  background: var(--sixt-bg);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.summary-section {
+  border: 1px solid #222;
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--sixt-bg-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.summary-heading .value {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.summary-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.summary-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.95rem;
+}
+
+.summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}
+
+.summary-section.total {
+  gap: 6px;
+}
+
+.secure-note {
+  border: 1px dashed rgba(255, 95, 0, 0.4);
+  background: rgba(255, 95, 0, 0.08);
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.secure-badge {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(255, 95, 0, 0.12);
+  border: 1px solid rgba(255, 95, 0, 0.5);
+  text-align: center;
+  font-weight: 700;
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+@media (max-width: 960px) {
+  .payment-grid {
+    grid-template-columns: 1fr;
+  }
+}
