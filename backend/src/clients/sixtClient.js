@@ -1,7 +1,9 @@
 import axios from 'axios';
 import { SIXT_BASE_URL } from '../config/sixtConfig.js';
 
-const client = axios.create({
+console.log('Using SIXT_BASE_URL =', SIXT_BASE_URL);
+
+const api = axios.create({
   baseURL: SIXT_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
@@ -9,16 +11,24 @@ const client = axios.create({
 });
 
 const handleError = (error, context) => {
+  const status = error.response?.status;
+  const url = error.response?.config?.url;
+  console.error(`${context} error:`, status, url);
+
   if (error.response) {
-    const message = error.response.data?.message || JSON.stringify(error.response.data);
-    throw new Error(`${context} failed: ${message}`);
+    const rawData = error.response.data;
+    const isHtmlString = typeof rawData === 'string' && rawData.trim().toLowerCase().startsWith('<!doctype');
+    const message = error.response.data?.message || (!isHtmlString && JSON.stringify(rawData));
+    const fallbackMessage = isHtmlString ? 'Received HTML error response from SIXT API' : error.message;
+
+    throw new Error(`${context} failed with status ${status} at ${url}: ${message || fallbackMessage}`);
   }
   throw new Error(`${context} failed: ${error.message}`);
 };
 
 export async function createBooking(payload) {
   try {
-    const response = await client.post('/bookings', payload);
+    const response = await api.post('/bookings', payload);
     return response.data;
   } catch (error) {
     handleError(error, 'Create booking');
@@ -27,7 +37,7 @@ export async function createBooking(payload) {
 
 export async function getBooking(bookingId) {
   try {
-    const response = await client.get(`/bookings/${bookingId}`);
+    const response = await api.get(`/bookings/${bookingId}`);
     return response.data;
   } catch (error) {
     handleError(error, 'Get booking');
@@ -36,7 +46,7 @@ export async function getBooking(bookingId) {
 
 export async function getAvailableVehicles(bookingId) {
   try {
-    const response = await client.get(`/bookings/${bookingId}/vehicles`);
+    const response = await api.get(`/bookings/${bookingId}/vehicles`);
     return response.data;
   } catch (error) {
     handleError(error, 'Get available vehicles');
@@ -45,7 +55,7 @@ export async function getAvailableVehicles(bookingId) {
 
 export async function getAvailableProtections(bookingId) {
   try {
-    const response = await client.get(`/bookings/${bookingId}/protections`);
+    const response = await api.get(`/bookings/${bookingId}/protections`);
     return response.data;
   } catch (error) {
     handleError(error, 'Get available protections');
@@ -54,7 +64,7 @@ export async function getAvailableProtections(bookingId) {
 
 export async function getAvailableAddons(bookingId) {
   try {
-    const response = await client.get(`/bookings/${bookingId}/addons`);
+    const response = await api.get(`/bookings/${bookingId}/addons`);
     return response.data;
   } catch (error) {
     handleError(error, 'Get available addons');
@@ -63,7 +73,7 @@ export async function getAvailableAddons(bookingId) {
 
 export async function assignVehicle(bookingId, vehicleId) {
   try {
-    const response = await client.post(`/bookings/${bookingId}/vehicle`, { vehicleId });
+    const response = await api.post(`/bookings/${bookingId}/vehicle`, { vehicleId });
     return response.data;
   } catch (error) {
     handleError(error, 'Assign vehicle');
@@ -72,7 +82,7 @@ export async function assignVehicle(bookingId, vehicleId) {
 
 export async function assignProtection(bookingId, protectionId) {
   try {
-    const response = await client.post(`/bookings/${bookingId}/protection`, { protectionId });
+    const response = await api.post(`/bookings/${bookingId}/protection`, { protectionId });
     return response.data;
   } catch (error) {
     handleError(error, 'Assign protection');
@@ -81,7 +91,7 @@ export async function assignProtection(bookingId, protectionId) {
 
 export async function assignAddon(bookingId, addonId) {
   try {
-    const response = await client.post(`/bookings/${bookingId}/addon`, { addonId });
+    const response = await api.post(`/bookings/${bookingId}/addon`, { addonId });
     return response.data;
   } catch (error) {
     handleError(error, 'Assign addon');
@@ -90,7 +100,7 @@ export async function assignAddon(bookingId, addonId) {
 
 export async function completeBooking(bookingId) {
   try {
-    const response = await client.post(`/bookings/${bookingId}/complete`);
+    const response = await api.post(`/bookings/${bookingId}/complete`);
     return response.data;
   } catch (error) {
     handleError(error, 'Complete booking');
@@ -99,7 +109,7 @@ export async function completeBooking(bookingId) {
 
 export async function lockCar() {
   try {
-    const response = await client.post('/car/lock');
+    const response = await api.post('/car/lock');
     return response.data;
   } catch (error) {
     handleError(error, 'Lock car');
@@ -108,7 +118,7 @@ export async function lockCar() {
 
 export async function unlockCar() {
   try {
-    const response = await client.post('/car/unlock');
+    const response = await api.post('/car/unlock');
     return response.data;
   } catch (error) {
     handleError(error, 'Unlock car');
@@ -117,7 +127,7 @@ export async function unlockCar() {
 
 export async function blinkCar() {
   try {
-    const response = await client.post('/car/blink');
+    const response = await api.post('/car/blink');
     return response.data;
   } catch (error) {
     handleError(error, 'Blink car');
