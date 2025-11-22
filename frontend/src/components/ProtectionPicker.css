@@ -1,0 +1,68 @@
+@import '../styles/theme.css';
+
+.protection-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.protection-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #222;
+  background: var(--sixt-bg);
+}
+
+.protection-item.selected {
+  border-color: var(--sixt-orange);
+}
+
+.protection-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.protection-heading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.protection-heading .name {
+  font-weight: 700;
+}
+
+.protection-heading .tag {
+  color: var(--sixt-muted);
+  font-size: 13px;
+}
+
+.rec-pill {
+  align-self: flex-start;
+  background: rgba(255, 95, 0, 0.15);
+  color: var(--sixt-orange);
+  border: 1px solid rgba(255, 95, 0, 0.4);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.addon-box {
+  border: 1px dashed #333;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--sixt-bg);
+}
+
+.addon-tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}

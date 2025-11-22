@@ -1,0 +1,43 @@
+@import '../styles/theme.css';
+
+.detail-body {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  align-items: center;
+}
+
+.detail-main img {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid #222;
+  object-fit: cover;
+}
+
+.detail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ghost {
+  background: transparent;
+  border: 1px solid #444;
+  color: var(--sixt-text);
+}
+
+.alt-list {
+  border-top: 1px solid #222;
+  padding-top: 12px;
+  margin-top: 12px;
+}
+
+.vehicle-card.subtle {
+  background: var(--sixt-bg-alt);
+}
+
+@media (max-width: 900px) {
+  .detail-body {
+    grid-template-columns: 1fr;
+  }
+}
