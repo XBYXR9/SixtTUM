@@ -4,10 +4,17 @@ This backend proxies SmartGuard functionality to the official SIXT HackaTUM API 
 
 ## Environment variables
 Create a `.env` file (or `.env.local`) in this directory based on `.env.example`.
+The backend also falls back to a project-level `.env` in the repository root,
+so you can keep a single environment file for both frontend and backend if you
+prefer.
 
 Required variables:
-- `SIXT_BASE_URL`: Base URL for the SIXT HackaTUM API. Defaults to `https://hackatum25.sixt.io` if unset. All SIXT requests use this base URL via the shared Axios client in `src/clients/sixtClient.js`.
+- `SIXT_BASE_URL`: Base URL for the SIXT HackaTUM API. Defaults to `https://hackatum25.sixt.io` if unset. All SIXT requests use
+  this base URL via the shared Axios client in `src/clients/sixtClient.js`.
 - `GEMINI_API_KEY`: API key for Google Gemini (used for AI hints).
+  
+Authentication is now handled entirely by the local JSON store in `src/services/auth/localAuthClient.js`, so no Firebase or
+external identity provider setup is needed.
 
 Example `.env`:
 ```

@@ -1,52 +1,51 @@
-import { lookupUser, signInWithEmail, signUpWithEmail } from './firebaseAuthClient.js';
+import crypto from 'crypto';
+import { lookupUser, signInWithEmail, signUpWithEmail } from './localAuthClient.js';
 import { getUser, upsertUser } from './userStore.js';
 
-function normalizeFirebaseUser(firebaseUser) {
-  if (!firebaseUser) return null;
+function normalizeUser(authUser) {
+  if (!authUser) return null;
   return {
-    uid: firebaseUser.localId,
-    email: firebaseUser.email,
-    emailVerified: Boolean(firebaseUser.emailVerified),
-    displayName: firebaseUser.displayName || null,
-    phoneNumber: firebaseUser.phoneNumber || null,
-    photoUrl: firebaseUser.photoUrl || null,
-    createdAt: firebaseUser.createdAt
-      ? new Date(Number(firebaseUser.createdAt)).toISOString()
-      : new Date().toISOString(),
-    lastLoginAt: firebaseUser.lastLoginAt
-      ? new Date(Number(firebaseUser.lastLoginAt)).toISOString()
-      : new Date().toISOString(),
+    uid: authUser.uid,
+    email: authUser.email,
+    emailVerified: Boolean(authUser.emailVerified),
+    displayName: authUser.displayName || null,
+    phoneNumber: authUser.phoneNumber || null,
+    photoUrl: authUser.photoUrl || null,
+    createdAt: authUser.createdAt || new Date().toISOString(),
+    lastLoginAt: authUser.lastLoginAt || new Date().toISOString(),
   };
 }
 
 export async function signupWithEmailPassword(email, password) {
-  const firebaseResponse = await signUpWithEmail(email, password);
-  const firebaseUser = await lookupUser(firebaseResponse.idToken);
-  const normalized = normalizeFirebaseUser(firebaseUser) || {
-    uid: firebaseResponse.localId,
-    email,
-    createdAt: new Date().toISOString(),
-    lastLoginAt: new Date().toISOString(),
-  };
+  const authResponse = await signUpWithEmail(email, password);
+  const normalized =
+    normalizeUser(authResponse.user) ||
+    ({
+      uid: authResponse.user?.uid || crypto.randomUUID(),
+      email,
+      createdAt: new Date().toISOString(),
+      lastLoginAt: new Date().toISOString(),
+    } as const);
 
   const stored = upsertUser(normalized);
 
   return {
-    token: firebaseResponse.idToken,
-    refreshToken: firebaseResponse.refreshToken,
-    expiresIn: firebaseResponse.expiresIn,
+    token: authResponse.idToken,
+    refreshToken: authResponse.refreshToken,
+    expiresIn: authResponse.expiresIn,
     user: stored,
   };
 }
 
 export async function loginWithEmailPassword(email, password) {
-  const firebaseResponse = await signInWithEmail(email, password);
-  const firebaseUser = await lookupUser(firebaseResponse.idToken);
-  const normalized = normalizeFirebaseUser(firebaseUser) || {
-    uid: firebaseResponse.localId,
-    email,
-    lastLoginAt: new Date().toISOString(),
-  };
+  const authResponse = await signInWithEmail(email, password);
+  const normalized =
+    normalizeUser(authResponse.user) ||
+    ({
+      uid: authResponse.user?.uid || crypto.randomUUID(),
+      email,
+      lastLoginAt: new Date().toISOString(),
+    } as const);
 
   const existing = getUser(normalized.uid);
   const stored = upsertUser({
@@ -56,19 +55,19 @@ export async function loginWithEmailPassword(email, password) {
   });
 
   return {
-    token: firebaseResponse.idToken,
-    refreshToken: firebaseResponse.refreshToken,
-    expiresIn: firebaseResponse.expiresIn,
+    token: authResponse.idToken,
+    refreshToken: authResponse.refreshToken,
+    expiresIn: authResponse.expiresIn,
     user: stored,
   };
 }
 
 export async function getProfileFromToken(token) {
-  const firebaseUser = await lookupUser(token);
-  if (!firebaseUser) {
+  const authUser = await lookupUser(token);
+  if (!authUser) {
     return null;
   }
 
-  const normalized = normalizeFirebaseUser(firebaseUser);
+  const normalized = normalizeUser(authUser);
   return upsertUser(normalized);
 }

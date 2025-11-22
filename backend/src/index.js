@@ -1,4 +1,7 @@
 import dotenv from 'dotenv';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import express from 'express';
 import cors from 'cors';
 import { blinkCar, lockCar, unlockCar, createBooking, getAvailableVehicles, getAvailableProtections, getAvailableAddons } from './clients/sixtClient.js';
@@ -8,7 +11,17 @@ import { confirmSelection } from './services/bookingService.js';
 import { getEmptyIntake, getMissingFields } from './models/intake.js';
 import { getProfileFromToken, loginWithEmailPassword, signupWithEmailPassword } from './services/auth/authService.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Load environment variables from the backend directory first and fall back to the
+// repository root .env so shared config is picked up regardless of where the file
+// lives.
 dotenv.config();
+const rootEnvPath = path.resolve(__dirname, '../../.env');
+if (fs.existsSync(rootEnvPath)) {
+  dotenv.config({ path: rootEnvPath, override: false });
+}
 
 const app = express();
 
