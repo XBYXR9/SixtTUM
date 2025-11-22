@@ -1,25 +1,33 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { postRecommendations } from '../api/backendApi.js';
-import CarControlPanel from './CarControlPanel.jsx';
-import CarDetail from './CarDetail.jsx';
+import { useBooking } from '../context/BookingContext.tsx';
 import CarSelection from './CarSelection.jsx';
 import IntakeForm from './IntakeForm.jsx';
-import ProtectionPicker from './ProtectionPicker.jsx';
 import './SmartGuardPage.css';
 
 export default function SmartGuardPage() {
+  const navigate = useNavigate();
+  const {
+    recommendationResult,
+    vehiclesOrdered,
+    protectionsOrdered,
+    addonsSuggested,
+    aiHint,
+    setRecommendationResult,
+    setSelectedVehicle,
+    setSelectedProtection,
+    resetBooking,
+  } = useBooking();
+
   const [intake, setIntake] = useState(null);
-  const [recommendationResult, setRecommendationResult] = useState(null);
   const [loadingRecommendations, setLoadingRecommendations] = useState(false);
   const [error, setError] = useState(null);
   const [step, setStep] = useState('intake');
-  const [selectedVehicle, setSelectedVehicle] = useState(null);
-  const [confirmedProtection, setConfirmedProtection] = useState(null);
 
-  const vehicles = recommendationResult?.vehiclesOrdered || [];
-  const protections = recommendationResult?.protectionsOrdered || [];
-  const addons = recommendationResult?.addonsSuggested || [];
-  const aiHint = recommendationResult?.explanations?.[0];
+  const vehicles = vehiclesOrdered || [];
+  const protections = protectionsOrdered || [];
+  const addons = addonsSuggested || [];
 
   const riskLevel = (score) => {
     if (score >= 70) return 'High';
@@ -28,6 +36,12 @@ export default function SmartGuardPage() {
   };
 
   const recommendedProtection = useMemo(() => protections[0] || null, [protections]);
+
+  useEffect(() => {
+    if (recommendationResult) {
+      setStep('cars');
+    }
+  }, [recommendationResult]);
 
   const handleIntakeSubmit = async (updatedIntake) => {
     setIntake(updatedIntake);
@@ -39,6 +53,7 @@ export default function SmartGuardPage() {
         throw new Error(result.error || (result.errors || []).join(', '));
       }
       setRecommendationResult(result);
+      setSelectedProtection(result?.protectionsOrdered?.[0] || null);
       setStep('cars');
     } catch (err) {
       setError(err.message || 'Unable to load recommendations');
@@ -49,33 +64,27 @@ export default function SmartGuardPage() {
 
   const handleVehicleSelect = (vehicle) => {
     setSelectedVehicle(vehicle);
-    setStep('vehicleDetail');
-  };
-
-  const handleVehicleConfirm = (vehicle) => {
-    setSelectedVehicle(vehicle);
-    setStep('protection');
-  };
-
-  const handleProtectionConfirm = (protectionId) => {
-    const picked = protections.find(
-      (protection) => (protection.id || protection._id || protection) === protectionId
-    );
-    setConfirmedProtection(picked || recommendedProtection || null);
-    setStep('summary');
+    const vehicleId = vehicle?.id || vehicle?._id;
+    const fallbackIndex = vehicles.findIndex((v) => v === vehicle);
+    const idForRoute =
+      vehicleId !== undefined && vehicleId !== null
+        ? vehicleId
+        : fallbackIndex >= 0
+          ? fallbackIndex
+          : 'selected';
+    navigate(`/car/${idForRoute}`, { state: { vehicle } });
   };
 
   useEffect(() => {
     if (recommendedProtection) {
-      setConfirmedProtection(recommendedProtection);
+      setSelectedProtection(recommendedProtection);
     }
-  }, [recommendedProtection]);
+  }, [recommendedProtection, setSelectedProtection]);
 
   const resetToIntake = () => {
     setStep('intake');
-    setRecommendationResult(null);
-    setSelectedVehicle(null);
-    setConfirmedProtection(null);
+    resetBooking();
+    setIntake(null);
     setError(null);
   };
 
@@ -85,9 +94,7 @@ export default function SmartGuardPage() {
         <IntakeForm onSubmit={handleIntakeSubmit} loading={loadingRecommendations} />
       )}
 
-      {loadingRecommendations && (
-        <div className="card">Loading recommendations...</div>
-      )}
+      {loadingRecommendations && <div className="card">Loading recommendations...</div>}
 
       {error && <div className="card error">{error}</div>}
 
@@ -123,51 +130,25 @@ export default function SmartGuardPage() {
             />
           )}
 
-          {step === 'vehicleDetail' && (
-            <CarDetail
-              vehicle={selectedVehicle}
-              alternatives={vehicles.filter((v) => v !== selectedVehicle)}
-              onBack={() => setStep('cars')}
-              onConfirm={handleVehicleConfirm}
-            />
-          )}
-
-          {step === 'summary' && (
-            <div className="stage-card">
+          {addons.length > 0 && (
+            <div className="card">
               <div className="stage-header">
                 <div>
-                  <p className="eyebrow">Step 5 · Review</p>
-                  <h2>Trip summary</h2>
-                  <p className="muted">Your car and protection choices are locked in. Add-ons remain optional.</p>
-                </div>
-              </div>
-              <div className="summary-grid">
-                <div className="tile">
-                  <p className="label">Car</p>
-                  <p className="value">{selectedVehicle?.name || selectedVehicle?.model || 'Vehicle'}</p>
-                  <p className="muted">{selectedVehicle?.category || 'Category pending'}</p>
-                </div>
-                <div className="tile">
-                  <p className="label">Protection</p>
-                  <p className="value">
-                    {confirmedProtection?.name || confirmedProtection?.tag || 'Recommended package'}
+                  <p className="eyebrow">Suggested add-ons</p>
+                  <h2>Extras spotted for your trip</h2>
+                  <p className="muted">
+                    These will travel with you to the protection screen so you can finalize everything together.
                   </p>
-                  <p className="muted">Top option auto-selected by SmartGuard</p>
                 </div>
               </div>
               <div className="addon-tags">
-                {addons.slice(0, 4).map((addon, idx) => (
+                {addons.slice(0, 6).map((addon, idx) => (
                   <span key={addon.id || idx} className="pill">
                     {addon?.name || addon?.tag || 'Addon'}
                   </span>
                 ))}
               </div>
-              <CarControlPanel />
             </div>
-          )}
-
-          {step === 'protection' && (
-            <ProtectionPicker protections={protections} addons={addons} onConfirm={handleProtectionConfirm} />
           )}
         </div>
       )}

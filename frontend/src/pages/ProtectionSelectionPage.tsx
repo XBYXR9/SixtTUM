@@ -1,0 +1,146 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useBooking } from '../context/BookingContext';
+import { postProtectionExplanation, postReservationSelections } from '../api/backendApi.js';
+import '../components/ProtectionPicker.css';
+
+function protectionId(option: any, fallbackIndex: number) {
+  return option?.id || option?._id || fallbackIndex;
+}
+
+export default function ProtectionSelectionPage() {
+  const navigate = useNavigate();
+  const {
+    bookingId,
+    protectionsOrdered,
+    addonsSuggested,
+    selectedVehicle,
+    selectedProtection,
+    setSelectedProtection,
+  } = useBooking();
+  const recommendedProtection = useMemo(() => protectionsOrdered?.[0] || null, [protectionsOrdered]);
+  const [selectedId, setSelectedId] = useState<string | number | null>(
+    protectionId(recommendedProtection, 0)
+  );
+  const [aiHint, setAiHint] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedId(protectionId(recommendedProtection, 0));
+  }, [recommendedProtection]);
+
+  useEffect(() => {
+    async function fetchHint() {
+      if (!recommendedProtection || !bookingId) return;
+      try {
+        const response = await postProtectionExplanation({
+          bookingId,
+          vehicle: selectedVehicle,
+          protection: recommendedProtection,
+        });
+        if (response?.message) {
+          setAiHint(response.message);
+        }
+      } catch (err) {
+        console.warn('Unable to load AI hint', err);
+      }
+    }
+    fetchHint();
+  }, [recommendedProtection, bookingId, selectedVehicle]);
+
+  const handleConfirm = async () => {
+    const chosen = protectionsOrdered.find(
+      (option, idx) => protectionId(option, idx) === selectedId
+    );
+    setSelectedProtection(chosen || recommendedProtection);
+    setSubmitting(true);
+    setError(null);
+    try {
+      await postReservationSelections({
+        bookingId,
+        vehicle: selectedVehicle,
+        protection: chosen || recommendedProtection,
+        addons: addonsSuggested,
+      });
+      navigate('/summary');
+    } catch (err: any) {
+      setError(err?.message || 'Unable to confirm protection');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (!protectionsOrdered || protectionsOrdered.length === 0) {
+    return (
+      <div className="card" style={{ marginTop: '24px' }}>
+        <h2>No protection options available</h2>
+        <p className="muted">Return to the recommendations to pick a car first.</p>
+        <button type="button" onClick={() => navigate('/')}>Back</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="stage-card">
+      <div className="stage-header">
+        <div>
+          <p className="eyebrow">Step 5 · Protection</p>
+          <h2>Choose your protection</h2>
+          <p className="muted">
+            Pick the coverage that fits your trip. SmartGuard already has a recommendation for you.
+          </p>
+        </div>
+        {recommendedProtection && <div className="pill">Recommended</div>}
+      </div>
+
+      {aiHint && <div className="hint-box">💡 {aiHint}</div>}
+      {error && <div className="card error">{error}</div>}
+
+      <div className="protection-list">
+        {protectionsOrdered.map((protection, idx) => {
+          const id = protectionId(protection, idx);
+          const isRecommended = idx === 0;
+          const isSelected = selectedId === id;
+          return (
+            <label key={id} className={`protection-item ${isSelected ? 'selected' : ''}`}>
+              <input
+                type="radio"
+                name="protection"
+                checked={isSelected}
+                onChange={() => setSelectedId(id)}
+              />
+              <div className="protection-body">
+                <div className="protection-heading">
+                  <span className="name">{protection?.name || 'Protection'}</span>
+                  <span className="tag">{protection?.tag || 'Package'}</span>
+                </div>
+                {isRecommended && <span className="rec-pill">Recommended</span>}
+                {protection?.description && <p className="muted">{protection.description}</p>}
+              </div>
+            </label>
+          );
+        })}
+      </div>
+
+      {addonsSuggested?.length > 0 && (
+        <div className="addon-box">
+          <p className="muted">We also noticed these add-ons:</p>
+          <div className="addon-tags">
+            {addonsSuggested.slice(0, 4).map((addon, idx) => (
+              <span key={addon?.id || idx} className="pill">
+                {addon?.name || addon?.tag || 'Addon'}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="form-actions">
+        <button type="button" onClick={handleConfirm} disabled={submitting}>
+          {submitting ? 'Saving...' : 'Confirm protection'}
+        </button>
+      </div>
+    </div>
+  );
+}

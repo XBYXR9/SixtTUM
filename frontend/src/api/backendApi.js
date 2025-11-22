@@ -23,6 +23,14 @@ export function postRecommendations(intake) {
   return postJson('/api/smartguard/recommend', { intake });
 }
 
+export function postProtectionExplanation(payload) {
+  return postJson('/api/ai/protection-explanation', payload);
+}
+
+export function postReservationSelections(payload) {
+  return postJson('/api/booking/confirm', payload);
+}
+
 export function lockCar() {
   return postJson('/api/sixt/lock');
 }
