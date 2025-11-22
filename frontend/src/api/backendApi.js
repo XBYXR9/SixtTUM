@@ -1,4 +1,4 @@
-const BASE_URL = 'http://localhost:3000';
+const BASE_URL = '';
 
 async function postJson(path, body) {
   const res = await fetch(`${BASE_URL}${path}`, {
