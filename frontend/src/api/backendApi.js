@@ -27,6 +27,21 @@ export function getSixtVehicles(intake) {
   return postJson('/api/sixt/vehicles', { intake });
 }
 
+export async function getBookingVehicles(bookingId) {
+  if (!bookingId) {
+    throw new Error('Booking ID is required to load vehicles');
+  }
+
+  const res = await fetch(`/api/booking/${bookingId}/vehicles`);
+
+  if (!res.ok) {
+    const errorText = await res.text();
+    throw new Error(errorText || 'Unable to load vehicles');
+  }
+
+  return res.json();
+}
+
 export function postAiHints(intake, recommendations) {
   return postJson('/api/ai/hints', { intake, recommendations })
     .then((res) => res.hints || res.hintText || '')
