@@ -1,6 +1,8 @@
 import dotenv from 'dotenv';
 import express from 'express';
 import cors from 'cors';
+import { blinkCar, lockCar, unlockCar } from './clients/sixtClient.js';
+import { buildRecommendations } from './services/recommendationService.js';
 
 dotenv.config();
 
@@ -15,6 +17,47 @@ app.use(express.json());
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
+});
+
+app.post('/api/sixt/lock', async (req, res) => {
+  try {
+    const data = await lockCar();
+    res.json({ success: true, data });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/sixt/unlock', async (req, res) => {
+  try {
+    const data = await unlockCar();
+    res.json({ success: true, data });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/sixt/blink', async (req, res) => {
+  try {
+    const data = await blinkCar();
+    res.json({ success: true, data });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/smartguard/recommend', async (req, res) => {
+  const { intake } = req.body || {};
+  try {
+    const result = await buildRecommendations(intake || {});
+    if (!result.valid) {
+      return res.status(400).json({ success: false, errors: result.errors });
+    }
+
+    res.json({ success: true, ...result });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
 });
 
 const PORT = process.env.PORT || 3000;
