@@ -1,0 +1,23 @@
+.control-card {
+  background: var(--sixt-bg-alt);
+  border: 1px solid #222;
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 16px;
+}
+
+.control-card h3 {
+  margin-top: 0;
+}
+
+.control-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.status-text {
+  color: var(--sixt-muted);
+  margin: 0;
+}
