@@ -1,0 +1,25 @@
+@import '../styles/theme.css';
+
+.detail-card {
+  max-width: 720px;
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.label {
+  margin: 0;
+  color: var(--sixt-muted);
+}
+
+.value {
+  margin: 4px 0 0;
+  font-weight: 700;
+}
+
+.muted {
+  color: var(--sixt-muted);
+}
