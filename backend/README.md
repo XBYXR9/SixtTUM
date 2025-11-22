@@ -14,7 +14,8 @@ Required variables:
 - `GEMINI_API_KEY`: API key for Google Gemini (used for AI hints).
   
 Authentication is now handled entirely by the local JSON store in `src/services/auth/localAuthClient.js`, so no Firebase or
-external identity provider setup is needed.
+external identity provider setup is needed. User and credential files are stored under `backend/data/` and are kept out of
+version control so everything stays local to your machine.
 
 Example `.env`:
 ```
