@@ -23,6 +23,10 @@ export function postRecommendations(intake) {
   return postJson('/api/smartguard/recommend', { intake });
 }
 
+export function getSixtVehicles(intake) {
+  return postJson('/api/sixt/vehicles', { intake });
+}
+
 export function postAiHints(intake, recommendations) {
   return postJson('/api/ai/hints', { intake, recommendations })
     .then((res) => res.hints || res.hintText || '')

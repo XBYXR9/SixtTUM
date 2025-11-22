@@ -1,13 +1,22 @@
 import axios from 'axios';
-import { SIXT_BASE_URL } from '../config/sixtConfig.js';
+import { SIXT_BASE_URL, SIXT_API_KEY } from '../config/sixtConfig.js';
 
 console.log('Using SIXT_BASE_URL =', SIXT_BASE_URL);
+console.log('Using SIXT_API_KEY =', SIXT_API_KEY ? '***' + SIXT_API_KEY.slice(-4) : 'NOT SET');
+
+const headers = {
+  'Content-Type': 'application/json',
+};
+
+// Add API key to headers if provided
+if (SIXT_API_KEY) {
+  // Try X-API-Key header (common format)
+  headers['X-API-Key'] = SIXT_API_KEY;
+}
 
 const api = axios.create({
   baseURL: SIXT_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  headers,
 });
 
 const handleError = (error, context) => {

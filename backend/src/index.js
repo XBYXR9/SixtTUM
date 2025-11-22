@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 import express from 'express';
 import cors from 'cors';
-import { blinkCar, lockCar, unlockCar } from './clients/sixtClient.js';
+import { blinkCar, lockCar, unlockCar, createBooking, getAvailableVehicles, getAvailableProtections, getAvailableAddons } from './clients/sixtClient.js';
 import { buildRecommendations } from './services/recommendationService.js';
 import { chatIntake, generateProtectionHint } from './services/geminiService.js';
 import { confirmSelection } from './services/bookingService.js';
@@ -58,6 +58,42 @@ app.post('/api/smartguard/recommend', async (req, res) => {
     }
 
     res.json({ success: true, ...result });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/sixt/vehicles', async (req, res) => {
+  const { intake } = req.body || {};
+  try {
+    // Create booking with SIXT API
+    const bookingPayload = {
+      driver: intake?.driver || {},
+      group: intake?.group || {},
+      trip: intake?.trip || {},
+      preferences: intake?.preferences || {},
+      luggage: intake?.luggage || {},
+    };
+
+    const bookingResponse = await createBooking(bookingPayload);
+    const bookingId = bookingResponse?.id || bookingResponse?.bookingId || bookingResponse?.data?.id;
+
+    if (!bookingId) {
+      return res.status(400).json({ success: false, error: 'Booking could not be created' });
+    }
+
+    // Get available vehicles, protections, and addons
+    const vehicles = await getAvailableVehicles(bookingId);
+    const protections = await getAvailableProtections(bookingId);
+    const addons = await getAvailableAddons(bookingId);
+
+    res.json({
+      success: true,
+      bookingId,
+      vehiclesOrdered: Array.isArray(vehicles) ? vehicles : [],
+      protectionsOrdered: Array.isArray(protections) ? protections : [],
+      addonsSuggested: Array.isArray(addons) ? addons : [],
+    });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }

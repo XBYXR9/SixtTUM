@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { postAiHints, postRecommendations } from '../api/backendApi.js';
+import { postAiHints, getSixtVehicles } from '../api/backendApi.js';
 import { useBooking } from '../context/BookingContext.tsx';
 import './IntakeFormPage.css';
 
@@ -118,7 +118,7 @@ export default function IntakeFormPage() {
     setTips('');
 
     try {
-      const recommendationResult = await postRecommendations(intakePreview);
+      const recommendationResult = await getSixtVehicles(intakePreview);
       let smartGuardTips = '';
 
       try {
