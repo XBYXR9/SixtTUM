@@ -23,12 +23,14 @@ export function postRecommendations(intake) {
   return postJson('/api/smartguard/recommend', { intake });
 }
 
-export function postProtectionExplanation(payload) {
-  return postJson('/api/ai/protection-explanation', payload);
-}
-
-export function postReservationSelections(payload) {
-  return postJson('/api/booking/confirm', payload);
+export function postAiHints(intake, recommendations) {
+  return postJson('/api/ai/hints', { intake, recommendations })
+    .then((res) => res.hints || '')
+    .catch((error) => {
+      // Optional endpoint - swallow errors and allow the flow to continue
+      console.warn('AI hints endpoint unavailable', error);
+      return '';
+    });
 }
 
 export function lockCar() {
