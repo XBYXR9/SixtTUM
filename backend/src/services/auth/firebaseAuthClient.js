@@ -1,9 +1,11 @@
 import axios from 'axios';
 
-const apiKey = process.env.FIREBASE_API_KEY;
+const apiKey = process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY;
 
 if (!apiKey) {
-  console.warn('FIREBASE_API_KEY is not set. Firebase email/password auth will fail.');
+  throw new Error(
+    'Firebase API key missing. Set FIREBASE_API_KEY in the backend environment (you can reuse your VITE_FIREBASE_API_KEY value).'
+  );
 }
 
 const client = axios.create({
