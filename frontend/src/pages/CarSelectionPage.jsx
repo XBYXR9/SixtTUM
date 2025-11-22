@@ -16,11 +16,36 @@ export default function CarSelectionPage() {
 
   // Get vehicles from context or recommendation result
   const vehicles = vehiclesOrdered?.length ? vehiclesOrdered : recommendationResult?.vehiclesOrdered || [];
+  console.log("raw vehiclesOrdered:", vehiclesOrdered);
+  console.log("raw recResult.vehiclesOrdered:", recommendationResult?.vehiclesOrdered);
+
   const protections = protectionsOrdered?.length ? protectionsOrdered : recommendationResult?.protectionsOrdered || [];
   const addons = addonsSuggested?.length ? addonsSuggested : recommendationResult?.addonsSuggested || [];
   
   // Handle case where vehicles might be nested in data property
-  const actualVehicles = Array.isArray(vehicles) ? vehicles : (vehicles?.data || vehicles?.vehicles || []);
+  let actualVehicles = [];
+  if (Array.isArray(vehicles)) {
+    console.log("raw vehicles:", vehicles);
+    actualVehicles = vehicles;
+  } else if (vehicles && typeof vehicles === 'object') {
+    actualVehicles = vehicles.data || vehicles.vehicles || vehicles.items || [];
+    if (!Array.isArray(actualVehicles)) {
+      // console.log("raw vehiclesOrdered:", vehiclesOrdered);
+      // console.log("raw recResult.vehiclesOrdered:", recommendationResult?.vehiclesOrdered);
+      // console.log("raw vehicles:", vehicles);
+
+      actualVehicles = [];
+    }
+  }
+
+  // Debug logging
+  console.log('CarSelectionPage render:', {
+    vehiclesOrderedLength: vehiclesOrdered?.length,
+    recommendationResultVehiclesLength: recommendationResult?.vehiclesOrdered?.length,
+    actualVehiclesLength: actualVehicles.length,
+    hasRecommendationResult: !!recommendationResult,
+    bookingId: recommendationResult?.bookingId,
+  });
 
   const handleVehicleSelect = (vehicle, idx) => {
     setSelectedVehicle(vehicle);
@@ -46,7 +71,10 @@ export default function CarSelectionPage() {
           {actualVehicles.map((vehicle, idx) => {
             const vehicleId = vehicle?.id || vehicle?._id || idx;
             const vehicleName = vehicle?.name || vehicle?.model || vehicle?.brand || 'Vehicle';
-            const price = vehicle?.price || vehicle?.dailyRate || vehicle?.rate || vehicle?.cost;
+            const modelAnnex = vehicle?.modelAnnex ? ` ${vehicle.modelAnnex}` : '';
+            const fullName = vehicleName + modelAnnex;
+            const price = vehicle?.price || vehicle?.dailyRate || vehicle?.rate || vehicle?.cost || vehicle?.pricing?.displayPrice?.amount || 0;
+            const currency = vehicle?.currency || vehicle?.pricing?.displayPrice?.currency || 'EUR';
             const category = vehicle?.category || vehicle?.class || 'Standard';
             const seats = vehicle?.seats || vehicle?.passengerCapacity || 'N/A';
             const transmission = vehicle?.transmission || vehicle?.transmissionType || '';
@@ -56,11 +84,11 @@ export default function CarSelectionPage() {
               <div key={vehicleId} className="vehicle-card">
                 <div className="vehicle-card-content">
                   <div className="vehicle-header">
-                    <h3>{vehicleName}</h3>
-                    {price && (
+                    <h3>{fullName}</h3>
+                    {price > 0 && (
                       <div className="vehicle-price">
                         <span className="price-amount">
-                          {typeof price === 'number' ? `€${price.toFixed(2)}` : price}
+                          {typeof price === 'number' ? `${currency === 'EUR' ? '€' : currency === 'USD' ? '$' : currency}${price.toFixed(2)}` : price}
                         </span>
                         <span className="price-period">/day</span>
                       </div>
