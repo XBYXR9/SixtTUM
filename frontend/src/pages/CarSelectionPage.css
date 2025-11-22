@@ -6,14 +6,71 @@
   padding: 24px;
 }
 
-.page-header {
-  margin-bottom: 32px;
+.hero {
+  position: relative;
+  border-radius: 20px;
+  padding: 28px;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  border: 1px solid var(--sixt-border);
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  min-height: 220px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
 }
 
-.page-header h1 {
-  margin: 0 0 8px 0;
-  font-size: 2rem;
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.2));
+  z-index: 0;
+}
+
+.hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.hero h1 {
+  margin: 4px 0 10px;
+  font-size: 2.2rem;
+}
+
+.chip-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.chip {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.4);
+  border-color: rgba(255, 95, 0, 0.4);
+}
+
+.chip-label {
+  color: var(--sixt-muted);
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.5px;
+}
+
+.chip-value {
   font-weight: 700;
+}
+
+.tips-card {
+  max-width: 360px;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+  border-color: rgba(255, 95, 0, 0.5);
 }
 
 .vehicle-grid {
@@ -23,20 +80,13 @@
   margin-bottom: 32px;
 }
 
-.vehicle-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.35);
-  z-index: 0;
-}
-
 .vehicle-card {
   position: relative;
-  background-image: url("frontend/data/sixtcarbackground.jpg");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+  background: linear-gradient(180deg, rgba(24, 24, 24, 0.9), rgba(14, 14, 14, 0.9));
+  border: 1px solid var(--sixt-border);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
 }
 
 .vehicle-card:hover {
@@ -46,14 +96,23 @@
 
 .vehicle-image-container {
   width: 100%;
-  height: 200px;
+  height: 220px;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.05);
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
   position: relative;
   z-index: 1;
+  background-size: cover;
+  background-position: center;
+}
+
+.vehicle-image-container::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 40%, rgba(0, 0, 0, 0.55));
 }
 
 .vehicle-image {
@@ -61,6 +120,21 @@
   height: 100%;
   object-fit: contain;
   background: transparent;
+  position: relative;
+  z-index: 1;
+}
+
+.vehicle-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  padding: 8px 12px;
+  background: rgba(0, 0, 0, 0.7);
+  border: 1px solid rgba(255, 95, 0, 0.5);
+  border-radius: 999px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
 }
 
 .vehicle-card-content {
@@ -97,7 +171,7 @@
 .price-amount {
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--sixt-primary, #ff5f00);
+  color: var(--sixt-orange);
   line-height: 1.2;
 }
 
@@ -120,8 +194,9 @@
   gap: 12px;
   margin-bottom: 20px;
   padding: 16px;
-  background: rgba(255, 255, 255, 0.02);
-  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 12px;
+  border: 1px solid var(--sixt-border);
 }
 
 .detail-item {
@@ -156,15 +231,11 @@
 }
 
 .select-vehicle-btn:hover {
-  background: #e55000;
+  background: linear-gradient(135deg, #ff6a14, #ff5f00);
 }
 
 .select-vehicle-btn:active {
   transform: scale(0.98);
-}
-
-.recommendations-info {
-  margin-top: 32px;
 }
 
 .list {
@@ -179,12 +250,13 @@
 .list.wrap {
   flex-direction: row;
   flex-wrap: wrap;
+  gap: 8px;
 }
 
 .pill {
   padding: 8px 12px;
   background: var(--sixt-bg);
-  border: 1px solid #222;
+  border: 1px solid var(--sixt-border);
   border-radius: 999px;
 }
 
@@ -214,4 +286,34 @@
 
 .muted {
   color: var(--sixt-muted);
+}
+
+.insight-card {
+  margin: 18px 0 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.insight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.label {
+  margin: 0 0 6px;
+  color: var(--sixt-muted);
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+}
+
+.empty-card {
+  text-align: center;
+  gap: 8px;
+}
+
+.insight-card .pill {
+  background: rgba(255, 95, 0, 0.1);
 }
