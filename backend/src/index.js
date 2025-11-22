@@ -190,7 +190,7 @@ app.post('/api/intake/chat', async (req, res) => {
   }
 });
 
-const PORT =import.meta.env.PORT || 3000;
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`SIXT SmartGuard backend listening on port ${PORT}`);
 });
