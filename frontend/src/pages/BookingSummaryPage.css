@@ -1,0 +1,28 @@
+.summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.summary-grid .value {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.hint-box {
+  border: 1px dashed var(--border, #222);
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--muted-bg, #1a1a1a);
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+}

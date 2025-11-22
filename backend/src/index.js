@@ -78,7 +78,7 @@ app.post('/api/ai/hints', async (req, res) => {
   const { intake, recommendations } = req.body || {};
   try {
     const { hintText } = await generateProtectionHint(intake || {}, recommendations || {});
-    res.json({ success: true, hintText });
+    res.json({ success: true, hintText, hints: hintText });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
