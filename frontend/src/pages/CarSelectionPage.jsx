@@ -2,7 +2,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getBookingVehicles } from '../api/backendApi.js';
 import { useBooking } from '../context/BookingContext.tsx';
+import { normalizeVehiclesResponse } from '../utils/vehicleMapping.js';
 import './CarSelectionPage.css';
+
+function currencySymbol(currency) {
+  if (!currency) return '€';
+  const code = currency.toUpperCase();
+  if (code === 'EUR') return '€';
+  if (code === 'USD') return '$';
+  return `${code} `;
+}
 
 export default function CarSelectionPage() {
   const navigate = useNavigate();
@@ -26,8 +35,8 @@ export default function CarSelectionPage() {
   const protections = protectionsOrdered?.length ? protectionsOrdered : recommendationResult?.protectionsOrdered || [];
   const addons = addonsSuggested?.length ? addonsSuggested : recommendationResult?.addonsSuggested || [];
 
-  // Handle case where vehicles might be nested in data property
-  const actualVehicles = Array.isArray(vehicles) ? vehicles : (vehicles?.data || vehicles?.vehicles || []);
+  // Normalize vehicles so the board can render SIXT deal payloads
+  const actualVehicles = normalizeVehiclesResponse(vehicles);
 
   const fetchVehicles = useCallback(async () => {
     if (!bookingId || loadingVehicles || actualVehicles.length > 0) return;
@@ -37,9 +46,7 @@ export default function CarSelectionPage() {
 
     try {
       const response = await getBookingVehicles(bookingId);
-      const vehiclesFromApi = Array.isArray(response)
-        ? response
-        : response?.vehicles || response?.data || [];
+      const vehiclesFromApi = normalizeVehiclesResponse(response);
 
       setRecommendationResult({
         ...(recommendationResult || {}),
@@ -91,23 +98,27 @@ export default function CarSelectionPage() {
           {actualVehicles.map((vehicle, idx) => {
             const vehicleId = vehicle?.id || vehicle?._id || idx;
             const vehicleName = vehicle?.name || vehicle?.model || vehicle?.brand || 'Vehicle';
-            const price = vehicle?.price || vehicle?.dailyRate || vehicle?.rate || vehicle?.cost;
+            const price = vehicle?.price ?? vehicle?.dailyRate ?? vehicle?.rate ?? vehicle?.cost;
             const category = vehicle?.category || vehicle?.class || 'Standard';
             const seats = vehicle?.seats || vehicle?.passengerCapacity || 'N/A';
             const transmission = vehicle?.transmission || vehicle?.transmissionType || '';
             const fuelType = vehicle?.fuelType || vehicle?.fuel || '';
+            const pricePrefix = vehicle?.pricePrefix || '';
+            const priceSuffix = vehicle?.priceSuffix || '/day';
+            const priceCurrency = vehicle?.priceCurrency || vehicle?.currency;
 
             return (
               <div key={vehicleId} className="vehicle-card">
                 <div className="vehicle-card-content">
                   <div className="vehicle-header">
                     <h3>{vehicleName}</h3>
-                    {price && (
+                    {price !== undefined && price !== null && (
                       <div className="vehicle-price">
                         <span className="price-amount">
-                          {typeof price === 'number' ? `€${price.toFixed(2)}` : price}
+                          {pricePrefix}
+                          {typeof price === 'number' ? `${currencySymbol(priceCurrency)}${price.toFixed(2)}` : price}
                         </span>
-                        <span className="price-period">/day</span>
+                        <span className="price-period">{priceSuffix}</span>
                       </div>
                     )}
                   </div>

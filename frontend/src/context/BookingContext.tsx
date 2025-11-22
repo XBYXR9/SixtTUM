@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useMemo, useState, useCallback } from 'react';
+import { normalizeVehiclesResponse } from '../utils/vehicleMapping.js';
 
 export interface RecommendationResult {
   bookingId?: string;
@@ -46,9 +47,10 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
   const [completedBooking, setCompletedBooking] = useState<any>(null);
 
   const setRecommendationResult = (result: RecommendationResult | null) => {
-    setRecommendationResultState(result);
+    const normalizedVehicles = normalizeVehiclesResponse(result?.vehiclesOrdered);
+    setRecommendationResultState(result ? { ...result, vehiclesOrdered: normalizedVehicles } : null);
     setBookingId(result?.bookingId || result?.booking?.id || result?.id || null);
-    setVehiclesOrdered(result?.vehiclesOrdered || []);
+    setVehiclesOrdered(normalizedVehicles);
     setProtectionsOrdered(result?.protectionsOrdered || []);
     setAddonsSuggested(result?.addonsSuggested || []);
     setAiHint(result?.explanations?.[0] || null);
