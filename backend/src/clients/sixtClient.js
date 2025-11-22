@@ -37,7 +37,7 @@ const handleError = (error, context) => {
 
 export async function createBooking(payload) {
   try {
-    const response = await api.post('/bookings', payload);
+    const response = await api.post('/api/booking', payload);
     return response.data;
   } catch (error) {
     handleError(error, 'Create booking');
@@ -46,7 +46,7 @@ export async function createBooking(payload) {
 
 export async function getBooking(bookingId) {
   try {
-    const response = await api.get(`/bookings/${bookingId}`);
+    const response = await api.get(`/api/booking/${bookingId}`);
     return response.data;
   } catch (error) {
     handleError(error, 'Get booking');
@@ -55,7 +55,7 @@ export async function getBooking(bookingId) {
 
 export async function getAvailableVehicles(bookingId) {
   try {
-    const response = await api.get(`/bookings/${bookingId}/vehicles`);
+    const response = await api.get(`/api/booking/${bookingId}/vehicles`);
     return response.data;
   } catch (error) {
     handleError(error, 'Get available vehicles');
@@ -64,7 +64,7 @@ export async function getAvailableVehicles(bookingId) {
 
 export async function getAvailableProtections(bookingId) {
   try {
-    const response = await api.get(`/bookings/${bookingId}/protections`);
+    const response = await api.get(`/api/booking/${bookingId}/protections`);
     return response.data;
   } catch (error) {
     handleError(error, 'Get available protections');
@@ -73,7 +73,7 @@ export async function getAvailableProtections(bookingId) {
 
 export async function getAvailableAddons(bookingId) {
   try {
-    const response = await api.get(`/bookings/${bookingId}/addons`);
+    const response = await api.get(`/api/booking/${bookingId}/addons`);
     return response.data;
   } catch (error) {
     handleError(error, 'Get available addons');
@@ -82,7 +82,8 @@ export async function getAvailableAddons(bookingId) {
 
 export async function assignVehicle(bookingId, vehicleId) {
   try {
-    const response = await api.post(`/bookings/${bookingId}/vehicle`, { vehicleId });
+    // API expects POST to /api/booking/{bookingId}/vehicles/{vehicleId} (no body)
+    const response = await api.post(`/api/booking/${bookingId}/vehicles/${vehicleId}`);
     return response.data;
   } catch (error) {
     handleError(error, 'Assign vehicle');
@@ -91,7 +92,8 @@ export async function assignVehicle(bookingId, vehicleId) {
 
 export async function assignProtection(bookingId, protectionId) {
   try {
-    const response = await api.post(`/bookings/${bookingId}/protection`, { protectionId });
+    // API expects POST to /api/booking/{bookingId}/protections/{packageId} (no body)
+    const response = await api.post(`/api/booking/${bookingId}/protections/${protectionId}`);
     return response.data;
   } catch (error) {
     handleError(error, 'Assign protection');
@@ -100,7 +102,9 @@ export async function assignProtection(bookingId, protectionId) {
 
 export async function assignAddon(bookingId, addonId) {
   try {
-    const response = await api.post(`/bookings/${bookingId}/addon`, { addonId });
+    // Note: Assign addon endpoint not documented in API, using similar pattern
+    // If this doesn't work, addons may need to be assigned differently
+    const response = await api.post(`/api/booking/${bookingId}/addons/${addonId}`);
     return response.data;
   } catch (error) {
     handleError(error, 'Assign addon');
@@ -109,7 +113,7 @@ export async function assignAddon(bookingId, addonId) {
 
 export async function completeBooking(bookingId) {
   try {
-    const response = await api.post(`/bookings/${bookingId}/complete`);
+    const response = await api.post(`/api/booking/${bookingId}/complete`);
     return response.data;
   } catch (error) {
     handleError(error, 'Complete booking');
@@ -118,7 +122,7 @@ export async function completeBooking(bookingId) {
 
 export async function lockCar() {
   try {
-    const response = await api.post('/car/lock');
+    const response = await api.post('/api/car/lock');
     return response.data;
   } catch (error) {
     handleError(error, 'Lock car');
@@ -127,7 +131,7 @@ export async function lockCar() {
 
 export async function unlockCar() {
   try {
-    const response = await api.post('/car/unlock');
+    const response = await api.post('/api/car/unlock');
     return response.data;
   } catch (error) {
     handleError(error, 'Unlock car');
@@ -136,7 +140,7 @@ export async function unlockCar() {
 
 export async function blinkCar() {
   try {
-    const response = await api.post('/car/blink');
+    const response = await api.post('/api/car/blink');
     return response.data;
   } catch (error) {
     handleError(error, 'Blink car');

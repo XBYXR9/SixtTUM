@@ -14,19 +14,13 @@ export default function CarSelectionPage() {
     setSelectedVehicle,
   } = useBooking();
 
-  if (!recommendationResult) {
-    return (
-      <div className="card">
-        <h2>No recommendations yet</h2>
-        <p className="muted">Fill out the intake to see vehicles and protections.</p>
-        <button type="button" onClick={() => navigate('/')}>Back to intake</button>
-      </div>
-    );
-  }
-
-  const vehicles = vehiclesOrdered?.length ? vehiclesOrdered : recommendationResult.vehiclesOrdered || [];
-  const protections = protectionsOrdered?.length ? protectionsOrdered : recommendationResult.protectionsOrdered || [];
-  const addons = addonsSuggested?.length ? addonsSuggested : recommendationResult.addonsSuggested || [];
+  // Get vehicles from context or recommendation result
+  const vehicles = vehiclesOrdered?.length ? vehiclesOrdered : recommendationResult?.vehiclesOrdered || [];
+  const protections = protectionsOrdered?.length ? protectionsOrdered : recommendationResult?.protectionsOrdered || [];
+  const addons = addonsSuggested?.length ? addonsSuggested : recommendationResult?.addonsSuggested || [];
+  
+  // Handle case where vehicles might be nested in data property
+  const actualVehicles = Array.isArray(vehicles) ? vehicles : (vehicles?.data || vehicles?.vehicles || []);
 
   const handleVehicleSelect = (vehicle, idx) => {
     setSelectedVehicle(vehicle);
@@ -35,92 +29,92 @@ export default function CarSelectionPage() {
   };
 
   return (
-    <div className="selection-grid">
-      <div className="card">
-        <p className="eyebrow">Recommended category</p>
-        <h2>{recommendationResult.vehicleCategoryRecommendation || 'Vehicle options'}</h2>
-        <p className="muted">Top matches for your trip</p>
-        <div className="vehicle-grid">
-          {vehicles.slice(0, 6).map((vehicle, idx) => (
-            <button
-              key={vehicle?.id || vehicle?._id || idx}
-              type="button"
-              className="vehicle-tile"
-              onClick={() => handleVehicleSelect(vehicle, idx)}
-            >
-              <h4>{vehicle?.name || vehicle?.model || 'Vehicle'}</h4>
-              <p className="muted">Category: {vehicle?.category || 'N/A'}</p>
-              <p className="muted">{vehicle?.seats ? `${vehicle.seats} seats` : 'View details'}</p>
-            </button>
-          ))}
-        </div>
+    <div className="car-selection-page">
+      <div className="page-header">
+        <h1>Available Vehicles</h1>
+        <p className="muted">Select a vehicle for your trip</p>
       </div>
 
-      <div className="card">
-        <h3>Protection suggestions</h3>
-        <ul className="list">
-          {protections.slice(0, 3).map((protection, idx) => (
-            <li key={protection?.id || idx}>
-              <strong>{protection?.name || 'Protection'}</strong>
-              <span className="muted">{protection?.tag}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="card">
-        <h3>Add-ons</h3>
-        <ul className="list wrap">
-          {addons.slice(0, 5).map((addon, idx) => (
-            <li key={addon?.id || idx} className="pill">
-              {addon?.name || 'Add-on'}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="card">
-        <h3>Why these matches</h3>
-        <ul className="list">
-          {(recommendationResult.explanations || []).map((text, idx) => (
-            <li key={idx}>{text}</li>
-          ))}
-        </ul>
-        {smartGuardTips && (
-          <div className="tips">
-            <p className="eyebrow">SmartGuard Tips</p>
-            <p>{smartGuardTips}</p>
-          </div>
-        )}
-      </div>
-
-      {intake && (
+      {actualVehicles.length === 0 ? (
         <div className="card">
-          <h3>Trip snapshot</h3>
-          <div className="snapshot">
-            <div>
-              <p className="label">Passengers</p>
-              <p className="value">{intake.group.totalPassengers || '—'}</p>
-            </div>
-            <div>
-              <p className="label">Purpose</p>
-              <p className="value">{intake.trip.purpose || '—'}</p>
-            </div>
-            <div>
-              <p className="label">Budget</p>
-              <p className="value">{intake.preferences.budgetLevel || '—'}</p>
-            </div>
-            <div>
-              <p className="label">Priorities</p>
-              <p className="value">{intake.preferences.priorities?.length ? intake.preferences.priorities.join(', ') : '—'}</p>
-            </div>
-            <div>
-              <p className="label">Weather</p>
-              <p className="value">{intake.context.weatherCondition || '—'}</p>
-            </div>
-          </div>
+          <h2>No vehicles available</h2>
+          <p className="muted">Please try again or contact support.</p>
+          <button type="button" onClick={() => navigate('/')}>Back to intake</button>
+        </div>
+      ) : (
+        <div className="vehicle-grid">
+          {actualVehicles.map((vehicle, idx) => {
+            const vehicleId = vehicle?.id || vehicle?._id || idx;
+            const vehicleName = vehicle?.name || vehicle?.model || vehicle?.brand || 'Vehicle';
+            const price = vehicle?.price || vehicle?.dailyRate || vehicle?.rate || vehicle?.cost;
+            const category = vehicle?.category || vehicle?.class || 'Standard';
+            const seats = vehicle?.seats || vehicle?.passengerCapacity || 'N/A';
+            const transmission = vehicle?.transmission || vehicle?.transmissionType || '';
+            const fuelType = vehicle?.fuelType || vehicle?.fuel || '';
+
+            return (
+              <div key={vehicleId} className="vehicle-card">
+                <div className="vehicle-card-content">
+                  <div className="vehicle-header">
+                    <h3>{vehicleName}</h3>
+                    {price && (
+                      <div className="vehicle-price">
+                        <span className="price-amount">
+                          {typeof price === 'number' ? `€${price.toFixed(2)}` : price}
+                        </span>
+                        <span className="price-period">/day</span>
+                      </div>
+                    )}
+                  </div>
+                  
+                  <div className="vehicle-details">
+                    <div className="detail-item">
+                      <span className="detail-label">Category</span>
+                      <span className="detail-value">{category}</span>
+                    </div>
+                    <div className="detail-item">
+                      <span className="detail-label">Seats</span>
+                      <span className="detail-value">{seats}</span>
+                    </div>
+                    {transmission && (
+                      <div className="detail-item">
+                        <span className="detail-label">Transmission</span>
+                        <span className="detail-value">{transmission}</span>
+                      </div>
+                    )}
+                    {fuelType && (
+                      <div className="detail-item">
+                        <span className="detail-label">Fuel</span>
+                        <span className="detail-value">{fuelType}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="select-vehicle-btn"
+                    onClick={() => handleVehicleSelect(vehicle, idx)}
+                  >
+                    Select Vehicle
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
+
+      {recommendationResult?.explanations?.length > 0 && (
+        <div className="card recommendations-info">
+          <h3>Why these matches</h3>
+          <ul className="list">
+            {recommendationResult.explanations.map((text, idx) => (
+              <li key={idx}>{text}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
     </div>
   );
 }

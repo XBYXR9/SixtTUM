@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useMemo, useState, useCallback } from 'react';
 
 export interface RecommendationResult {
   bookingId?: string;
@@ -54,7 +54,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     setAiHint(result?.explanations?.[0] || null);
   };
 
-  const resetBooking = () => {
+  const resetBooking = useCallback(() => {
     setIntake(null);
     setBookingId(null);
     setRecommendationResultState(null);
@@ -66,7 +66,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     setAiHint(null);
     setSmartGuardTips(null);
     setCompletedBooking(null);
-  };
+  }, []);
 
   const value = useMemo(
     () => ({

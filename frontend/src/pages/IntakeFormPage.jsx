@@ -59,8 +59,10 @@ export default function IntakeFormPage() {
   const [tips, setTips] = useState('');
 
   useEffect(() => {
+    // Only reset when component first mounts
     resetBooking();
-  }, [resetBooking]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const intakePreview = useMemo(() => {
     const pickupTimeOfDay = computePickupTimeOfDay(form.pickupDateTime);
