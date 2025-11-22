@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const apiKey = process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY;
+const apiKey = import.meta.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY;
 
 if (!apiKey) {
   throw new Error(
