@@ -3,6 +3,7 @@ import {
   getAvailableVehicles,
   getAvailableProtections,
   getAvailableAddons,
+  getBooking,
 } from '../clients/sixtClient.js';
 import { getEmptyIntake, validateIntake } from '../models/intake.js';
 import {
@@ -26,7 +27,7 @@ const prioritizeByTags = (items, preferredTags = [], key = 'tag') => {
   });
 };
 
-export async function buildRecommendations(intake) {
+export async function buildRecommendations(intake, { bookingId } = {}) {
   const validation = validateIntake(intake);
   if (!validation.valid) {
     return { valid: false, errors: validation.errors };
@@ -45,12 +46,21 @@ export async function buildRecommendations(intake) {
     luggage: normalizedIntake.luggage,
   };
 
-  const bookingResponse = await createBooking(bookingPayload);
-  const bookingId = bookingResponse?.id || bookingResponse?.bookingId || bookingResponse?.data?.id;
+  let currentBookingId = bookingId;
+  if (currentBookingId) {
+    await getBooking(currentBookingId);
+  } else {
+    const bookingResponse = await createBooking(bookingPayload);
+    currentBookingId = bookingResponse?.id || bookingResponse?.bookingId || bookingResponse?.data?.id;
+  }
 
-  const vehicles = await getAvailableVehicles(bookingId);
-  const protections = await getAvailableProtections(bookingId);
-  const addons = await getAvailableAddons(bookingId);
+  if (!currentBookingId) {
+    throw new Error('Booking could not be created');
+  }
+
+  const vehicles = await getAvailableVehicles(currentBookingId);
+  const protections = await getAvailableProtections(currentBookingId);
+  const addons = await getAvailableAddons(currentBookingId);
 
   const vehiclesOrdered = Array.isArray(vehicles)
     ? [...vehicles].sort((a, b) => {
@@ -71,7 +81,7 @@ export async function buildRecommendations(intake) {
 
   return {
     valid: true,
-    bookingId,
+    bookingId: currentBookingId,
     riskScores,
     vehicleCategoryRecommendation,
     vehiclesOrdered,
