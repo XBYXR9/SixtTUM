@@ -1,4 +1,6 @@
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { getBookingVehicles } from '../api/backendApi.js';
 import { useBooking } from '../context/BookingContext.tsx';
 import './CarSelectionPage.css';
 
@@ -12,15 +14,48 @@ export default function CarSelectionPage() {
     protectionsOrdered,
     addonsSuggested,
     setSelectedVehicle,
+    setRecommendationResult,
+    bookingId,
   } = useBooking();
+
+  const [loadingVehicles, setLoadingVehicles] = useState(false);
+  const [fetchError, setFetchError] = useState('');
 
   // Get vehicles from context or recommendation result
   const vehicles = vehiclesOrdered?.length ? vehiclesOrdered : recommendationResult?.vehiclesOrdered || [];
   const protections = protectionsOrdered?.length ? protectionsOrdered : recommendationResult?.protectionsOrdered || [];
   const addons = addonsSuggested?.length ? addonsSuggested : recommendationResult?.addonsSuggested || [];
-  
+
   // Handle case where vehicles might be nested in data property
   const actualVehicles = Array.isArray(vehicles) ? vehicles : (vehicles?.data || vehicles?.vehicles || []);
+
+  const fetchVehicles = useCallback(async () => {
+    if (!bookingId || loadingVehicles || actualVehicles.length > 0) return;
+
+    setLoadingVehicles(true);
+    setFetchError('');
+
+    try {
+      const response = await getBookingVehicles(bookingId);
+      const vehiclesFromApi = Array.isArray(response)
+        ? response
+        : response?.vehicles || response?.data || [];
+
+      setRecommendationResult({
+        ...(recommendationResult || {}),
+        bookingId,
+        vehiclesOrdered: vehiclesFromApi,
+      });
+    } catch (error) {
+      setFetchError(error.message || 'Failed to load vehicles from SIXT');
+    } finally {
+      setLoadingVehicles(false);
+    }
+  }, [actualVehicles.length, bookingId, loadingVehicles, recommendationResult, setRecommendationResult]);
+
+  useEffect(() => {
+    fetchVehicles();
+  }, [fetchVehicles]);
 
   const handleVehicleSelect = (vehicle, idx) => {
     setSelectedVehicle(vehicle);
@@ -38,7 +73,17 @@ export default function CarSelectionPage() {
       {actualVehicles.length === 0 ? (
         <div className="card">
           <h2>No vehicles available</h2>
-          <p className="muted">Please try again or contact support.</p>
+          {loadingVehicles ? (
+            <p className="muted">Loading available vehicles from SIXT...</p>
+          ) : (
+            <p className="muted">Please try again or contact support.</p>
+          )}
+          {fetchError && <p className="muted">{fetchError}</p>}
+          {bookingId && (
+            <button type="button" onClick={fetchVehicles} disabled={loadingVehicles}>
+              Retry fetching vehicles
+            </button>
+          )}
           <button type="button" onClick={() => navigate('/')}>Back to intake</button>
         </div>
       ) : (
