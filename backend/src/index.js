@@ -15,8 +15,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Load environment variables from the backend directory first and fall back to the
-// repository root .env so Firebase and other shared config are picked up regardless
-// of where the file lives.
+// repository root .env so shared config is picked up regardless of where the file
+// lives.
 dotenv.config();
 const rootEnvPath = path.resolve(__dirname, '../../.env');
 if (fs.existsSync(rootEnvPath)) {
