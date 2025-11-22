@@ -15,6 +15,10 @@
   font-weight: 600;
 }
 
+.payment-note {
+  font-style: italic;
+}
+
 .hint-box {
   border: 1px dashed var(--border, #222);
   padding: 12px;

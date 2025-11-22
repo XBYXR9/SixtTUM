@@ -88,7 +88,7 @@ export default function ProtectionSelectionPage() {
       const response = await confirmSmartGuardSelection({ bookingId, vehicleId, protectionId, addonIds });
       setSelectedProtection(currentProtection || null);
       setCompletedBooking(response.booking || response);
-      navigate('/summary');
+      navigate('/payment');
     } catch (confirmError) {
       setError(confirmError.message || 'Unable to confirm selection');
     } finally {
