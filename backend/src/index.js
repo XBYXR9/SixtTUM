@@ -3,6 +3,8 @@ import express from 'express';
 import cors from 'cors';
 import { blinkCar, lockCar, unlockCar } from './clients/sixtClient.js';
 import { buildRecommendations } from './services/recommendationService.js';
+import { chatIntake } from './services/geminiService.js';
+import { getEmptyIntake, getMissingFields } from './models/intake.js';
 
 dotenv.config();
 
@@ -55,6 +57,24 @@ app.post('/api/smartguard/recommend', async (req, res) => {
     }
 
     res.json({ success: true, ...result });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/intake/chat', async (req, res) => {
+  const { conversation = [], intake } = req.body || {};
+  const currentIntake = intake || getEmptyIntake();
+
+  try {
+    getMissingFields(currentIntake);
+    const response = await chatIntake(conversation, currentIntake);
+
+    res.json({
+      assistantMessage: response.assistantMessage,
+      updatedIntake: response.updatedIntake,
+      done: response.done,
+    });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
