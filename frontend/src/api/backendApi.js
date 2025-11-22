@@ -52,3 +52,27 @@ export function unlockCar() {
 export function blinkCar() {
   return postJson('/api/sixt/blink');
 }
+
+export function signupUser(email, password) {
+  return postJson('/api/auth/signup', { email, password });
+}
+
+export function loginUser(email, password) {
+  return postJson('/api/auth/login', { email, password });
+}
+
+export async function getAuthProfile(token) {
+  const res = await fetch('/api/auth/me', {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!res.ok) {
+    throw new Error('Unable to refresh session');
+  }
+
+  return res.json();
+}

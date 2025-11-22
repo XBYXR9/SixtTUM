@@ -1,10 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { auth } from '../firebase';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
+import { useAuth } from '../context/AuthContext.tsx';
 
 export default function AuthPage() {
-  const [mode, setMode] = useState<'login' | 'signup'>('signup');
+  const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -12,6 +11,13 @@ export default function AuthPage() {
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
+  const { login, signup, user } = useAuth();
+
+  useEffect(() => {
+    if (user) {
+      navigate('/');
+    }
+  }, [navigate, user]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,20 +36,20 @@ export default function AuthPage() {
           setLoading(false);
           return;
         }
-        await createUserWithEmailAndPassword(auth, email, password);
+        await signup(email, password);
       } else {
         if (!email || !password) {
           setError('Please fill in all fields.');
           setLoading(false);
           return;
         }
-        await signInWithEmailAndPassword(auth, email, password);
+        await login(email, password);
       }
 
       navigate('/');
     } catch (err: any) {
       console.error(err);
-      setError(err.message || 'Something went wrong.');
+      setError(err?.message || 'Something went wrong.');
     } finally {
       setLoading(false);
     }
