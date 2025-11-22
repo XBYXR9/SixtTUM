@@ -10,6 +10,7 @@ export interface RecommendationResult {
 }
 
 interface BookingContextValue {
+  intake: any;
   bookingId: string | null;
   recommendationResult: RecommendationResult | null;
   vehiclesOrdered: any[];
@@ -18,15 +19,21 @@ interface BookingContextValue {
   selectedVehicle: any;
   selectedProtection: any;
   aiHint: string | null;
+  smartGuardTips: string | null;
+  completedBooking: any;
+  setIntake: (intake: any) => void;
   setRecommendationResult: (result: RecommendationResult | null) => void;
   setSelectedVehicle: (vehicle: any) => void;
   setSelectedProtection: (protection: any) => void;
+  setSmartGuardTips: (text: string | null) => void;
+  setCompletedBooking: (booking: any) => void;
   resetBooking: () => void;
 }
 
 const BookingContext = createContext<BookingContextValue | undefined>(undefined);
 
 export function BookingProvider({ children }: { children: React.ReactNode }) {
+  const [intake, setIntake] = useState<any>(null);
   const [bookingId, setBookingId] = useState<string | null>(null);
   const [recommendationResult, setRecommendationResultState] = useState<RecommendationResult | null>(null);
   const [vehiclesOrdered, setVehiclesOrdered] = useState<any[]>([]);
@@ -35,6 +42,8 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
   const [selectedVehicle, setSelectedVehicle] = useState<any>(null);
   const [selectedProtection, setSelectedProtection] = useState<any>(null);
   const [aiHint, setAiHint] = useState<string | null>(null);
+  const [smartGuardTips, setSmartGuardTips] = useState<string | null>(null);
+  const [completedBooking, setCompletedBooking] = useState<any>(null);
 
   const setRecommendationResult = (result: RecommendationResult | null) => {
     setRecommendationResultState(result);
@@ -46,6 +55,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
   };
 
   const resetBooking = () => {
+    setIntake(null);
     setBookingId(null);
     setRecommendationResultState(null);
     setVehiclesOrdered([]);
@@ -54,10 +64,13 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     setSelectedVehicle(null);
     setSelectedProtection(null);
     setAiHint(null);
+    setSmartGuardTips(null);
+    setCompletedBooking(null);
   };
 
   const value = useMemo(
     () => ({
+      intake,
       bookingId,
       recommendationResult,
       vehiclesOrdered,
@@ -66,12 +79,18 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
       selectedVehicle,
       selectedProtection,
       aiHint,
+      smartGuardTips,
+      completedBooking,
+      setIntake,
       setRecommendationResult,
       setSelectedVehicle,
       setSelectedProtection,
+      setSmartGuardTips,
+      setCompletedBooking,
       resetBooking,
     }),
     [
+      intake,
       bookingId,
       recommendationResult,
       vehiclesOrdered,
@@ -80,6 +99,8 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
       selectedVehicle,
       selectedProtection,
       aiHint,
+      smartGuardTips,
+      completedBooking,
     ]
   );
 
