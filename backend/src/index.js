@@ -263,16 +263,92 @@ app.post('/api/sixt/vehicles', async (req, res) => {
     }
 
     // Get available vehicles, protections, and addons
-    const vehicles = await getAvailableVehicles(bookingId);
+    const vehiclesResponse = await getAvailableVehicles(bookingId);
     const protections = await getAvailableProtections(bookingId);
     const addons = await getAvailableAddons(bookingId);
+
+    // SIXT API returns vehicles in a 'deals' array structure
+    // Each deal contains: { vehicle: {...}, pricing: {...}, ... }
+    let vehiclesArray = [];
+    
+    if (Array.isArray(vehiclesResponse)) {
+      vehiclesArray = vehiclesResponse;
+    } else if (vehiclesResponse && typeof vehiclesResponse === 'object') {
+      // Extract from deals array (SIXT API format)
+      if (Array.isArray(vehiclesResponse.deals)) {
+        vehiclesArray = vehiclesResponse.deals.map((deal) => {
+          const vehicle = deal.vehicle || {};
+          const pricing = deal.pricing || {};
+          
+          // Combine vehicle and pricing data
+          return {
+            id: vehicle.id,
+            _id: vehicle.id,
+            name: vehicle.model || vehicle.brand,
+            model: vehicle.model,
+            brand: vehicle.brand,
+            modelAnnex: vehicle.modelAnnex,
+            category: vehicle.groupType,
+            class: vehicle.groupType,
+            seats: vehicle.passengersCount,
+            passengerCapacity: vehicle.passengersCount,
+            bagsCount: vehicle.bagsCount,
+            transmission: vehicle.transmissionType,
+            transmissionType: vehicle.transmissionType,
+            fuelType: vehicle.fuelType,
+            fuel: vehicle.fuelType,
+            images: vehicle.images || [],
+            isRecommended: vehicle.isRecommended,
+            isNewCar: vehicle.isNewCar,
+            attributes: vehicle.attributes || [],
+            // Pricing information
+            price: pricing.displayPrice?.amount || pricing.totalPrice?.amount || 0,
+            dailyRate: pricing.displayPrice?.amount || pricing.totalPrice?.amount || 0,
+            rate: pricing.displayPrice?.amount || pricing.totalPrice?.amount || 0,
+            cost: pricing.totalPrice?.amount || 0,
+            currency: pricing.displayPrice?.currency || pricing.totalPrice?.currency || 'EUR',
+            discountPercentage: pricing.discountPercentage || 0,
+            pricing: pricing,
+            // Original deal info
+            dealInfo: deal.dealInfo,
+            priceTag: deal.priceTag,
+          };
+        });
+      } else {
+        // Fallback: try other common structures
+        vehiclesArray = vehiclesResponse.data || vehiclesResponse.vehicles || vehiclesResponse.items || [];
+        if (!Array.isArray(vehiclesArray)) {
+          vehiclesArray = [];
+        }
+      }
+    }
+
+    // Deduplicate vehicles by id
+    const seenIds = new Set();
+    const uniqueVehicles = vehiclesArray.filter((vehicle) => {
+      const id = vehicle?.id || vehicle?._id || vehicle?.vehicleId;
+      if (!id || seenIds.has(id)) {
+        return false;
+      }
+      seenIds.add(id);
+      return true;
+    });
+
+    // Limit to first 50 vehicles to prevent excessive data
+    const limitedVehicles = uniqueVehicles.slice(0, 50);
+
+    // Ensure protections and addons are arrays
+    const protectionsArray = Array.isArray(protections) ? protections : [];
+    const addonsArray = Array.isArray(addons) ? addons : [];
+
+    console.log(`[API] Returning ${limitedVehicles.length} unique vehicles (from ${vehiclesArray.length} total), ${protectionsArray.length} protections, ${addonsArray.length} addons`);
 
     res.json({
       success: true,
       bookingId,
-      vehiclesOrdered: Array.isArray(vehicles) ? vehicles : [],
-      protectionsOrdered: Array.isArray(protections) ? protections : [],
-      addonsSuggested: Array.isArray(addons) ? addons : [],
+      vehiclesOrdered: limitedVehicles,
+      protectionsOrdered: protectionsArray,
+      addonsSuggested: addonsArray,
     });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
