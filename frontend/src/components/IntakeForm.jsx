@@ -12,6 +12,7 @@ const initialFormState = {
   purpose: 'leisure',
   destinationType: 'city',
   pickupDateTime: '',
+  dropoffDateTime: '',
   largeSuitcases: 0,
   smallBags: 0,
   hasStrollerOrSportsGear: false,
@@ -51,11 +52,18 @@ export default function IntakeForm({ onSubmit, loading }) {
 
   const validate = () => {
     const missing = [];
+    if (!form.age) missing.push('Age');
     if (!form.yearsOfLicense) missing.push('Years of license');
     if (!form.totalPassengers && form.totalPassengers !== 0) missing.push('Passengers');
+    if (!form.relationshipType) missing.push('Relationship type');
     if (!form.purpose) missing.push('Trip purpose');
     if (!form.destinationType) missing.push('Destination type');
+    if (!form.pickupDateTime) missing.push('Pickup date & time');
+    if (!form.dropoffDateTime) missing.push('Drop-off date & time');
+    if (form.largeSuitcases === '' || form.largeSuitcases === null) missing.push('Large suitcases');
+    if (form.smallBags === '' || form.smallBags === null) missing.push('Small bags');
     if (!form.budgetLevel) missing.push('Budget');
+    if (!form.weatherCondition) missing.push('Weather condition');
     setErrors(missing);
     return missing.length === 0;
   };
@@ -80,6 +88,7 @@ export default function IntakeForm({ onSubmit, loading }) {
         purpose: form.purpose,
         destinationType: form.destinationType,
         pickupDateTime: form.pickupDateTime || null,
+        dropoffDateTime: form.dropoffDateTime || null,
       },
       luggage: {
         largeSuitcases: Number(form.largeSuitcases),
@@ -125,6 +134,7 @@ export default function IntakeForm({ onSubmit, loading }) {
               value={form.age}
               onChange={(e) => updateField('age', e.target.value)}
               placeholder="28"
+              required
             />
           </label>
           <label>
@@ -183,6 +193,7 @@ export default function IntakeForm({ onSubmit, loading }) {
             <select
               value={form.relationshipType}
               onChange={(e) => updateField('relationshipType', e.target.value)}
+              required
             >
               <option value="friends">Friends</option>
               <option value="family">Family</option>
@@ -220,6 +231,16 @@ export default function IntakeForm({ onSubmit, loading }) {
               type="datetime-local"
               value={form.pickupDateTime}
               onChange={(e) => updateField('pickupDateTime', e.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Drop-off date & time
+            <input
+              type="datetime-local"
+              value={form.dropoffDateTime}
+              onChange={(e) => updateField('dropoffDateTime', e.target.value)}
+              required
             />
           </label>
         </div>
@@ -234,6 +255,7 @@ export default function IntakeForm({ onSubmit, loading }) {
                 min="0"
                 value={form.largeSuitcases}
                 onChange={(e) => updateField('largeSuitcases', e.target.value)}
+                required
               />
             </label>
             <label>
@@ -243,6 +265,7 @@ export default function IntakeForm({ onSubmit, loading }) {
                 min="0"
                 value={form.smallBags}
                 onChange={(e) => updateField('smallBags', e.target.value)}
+                required
               />
             </label>
           </div>
@@ -291,6 +314,7 @@ export default function IntakeForm({ onSubmit, loading }) {
             <select
               value={form.pickupTimeOfDay}
               onChange={(e) => updateField('pickupTimeOfDay', e.target.value)}
+              required
             >
               <option value="morning">Morning</option>
               <option value="afternoon">Afternoon</option>
@@ -303,6 +327,7 @@ export default function IntakeForm({ onSubmit, loading }) {
             <select
               value={form.weatherCondition}
               onChange={(e) => updateField('weatherCondition', e.target.value)}
+              required
             >
               <option value="clear">Clear</option>
               <option value="rain">Rain</option>
