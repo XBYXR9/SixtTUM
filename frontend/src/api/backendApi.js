@@ -25,12 +25,16 @@ export function postRecommendations(intake) {
 
 export function postAiHints(intake, recommendations) {
   return postJson('/api/ai/hints', { intake, recommendations })
-    .then((res) => res.hints || '')
+    .then((res) => res.hints || res.hintText || '')
     .catch((error) => {
       // Optional endpoint - swallow errors and allow the flow to continue
       console.warn('AI hints endpoint unavailable', error);
       return '';
     });
+}
+
+export function confirmSmartGuardSelection({ bookingId, vehicleId, protectionId, addonIds }) {
+  return postJson('/api/smartguard/confirmSelection', { bookingId, vehicleId, protectionId, addonIds });
 }
 
 export function lockCar() {

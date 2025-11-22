@@ -1,19 +1,34 @@
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useBooking } from '../context/BookingContext.tsx';
 import './CarDetailPage.css';
 
-export default function CarDetailPage({ recommendationResult, locationState }) {
-  const currentRecommendations = locationState?.recommendationResult || recommendationResult;
-  const vehicles = currentRecommendations?.vehiclesOrdered || [];
+export default function CarDetailPage() {
+  const { vehicleId } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { vehiclesOrdered, selectedVehicle, setSelectedVehicle, recommendationResult } = useBooking();
 
-  if (!vehicles.length) {
+  const vehicles = vehiclesOrdered?.length ? vehiclesOrdered : recommendationResult?.vehiclesOrdered || [];
+  const vehicleFromState = location.state?.vehicle;
+  const vehicleFromList = vehicles.find((v, idx) => `${v?.id || v?._id || idx}` === vehicleId);
+  const vehicle = vehicleFromState || vehicleFromList || selectedVehicle || vehicles[0];
+
+  if (!vehicle) {
     return (
       <div className="card">
         <h2>No car selected</h2>
         <p className="muted">Return to the car list to choose a vehicle.</p>
+        <button type="button" onClick={() => navigate('/cars')}>
+          Back to cars
+        </button>
       </div>
     );
   }
 
-  const vehicle = vehicles[0];
+  const handleConfirm = () => {
+    setSelectedVehicle(vehicle);
+    navigate('/protection');
+  };
 
   return (
     <div className="card detail-card">
@@ -26,14 +41,25 @@ export default function CarDetailPage({ recommendationResult, locationState }) {
         </div>
         <div>
           <p className="label">Gearbox</p>
-          <p className="value">{vehicle?.gearbox || '—'}</p>
+          <p className="value">{vehicle?.gearbox || vehicle?.transmission || '—'}</p>
         </div>
         <div>
           <p className="label">Fuel</p>
           <p className="value">{vehicle?.fuel || '—'}</p>
         </div>
+        <div>
+          <p className="label">Doors</p>
+          <p className="value">{vehicle?.doors || '—'}</p>
+        </div>
       </div>
-      <p className="muted">This is a placeholder detail view. Use the intake form to refresh recommendations.</p>
+      <div className="detail-actions">
+        <button type="button" className="ghost" onClick={() => navigate('/cars')}>
+          Back to list
+        </button>
+        <button type="button" onClick={handleConfirm}>
+          Confirm vehicle
+        </button>
+      </div>
     </div>
   );
 }
