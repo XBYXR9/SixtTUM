@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getBookingVehicles } from '../api/backendApi.js';
 import { useBooking } from '../context/BookingContext.tsx';
+import heroTexture from '../assets/sixtcarbackground.jpg';
 import './CarSelectionPage.css';
 
 export default function CarSelectionPage() {
@@ -28,6 +29,20 @@ export default function CarSelectionPage() {
 
   const protections = protectionsOrdered?.length ? protectionsOrdered : recommendationResult?.protectionsOrdered || [];
   const addons = addonsSuggested?.length ? addonsSuggested : recommendationResult?.addonsSuggested || [];
+
+  const tripTags = useMemo(() => {
+    if (!intake) return [];
+    return [
+      intake.trip?.purpose && { label: 'Purpose', value: intake.trip.purpose },
+      intake.trip?.destinationType && { label: 'Destination', value: intake.trip.destinationType },
+      intake.preferences?.budgetLevel && { label: 'Budget', value: intake.preferences.budgetLevel },
+      intake.group?.totalPassengers && { label: 'Travelers', value: `${intake.group.totalPassengers} pax` },
+      intake.preferences?.priorities?.length && {
+        label: 'Priorities',
+        value: intake.preferences.priorities.join(', '),
+      },
+    ].filter(Boolean);
+  }, [intake]);
 
   // Handle case where vehicles might be nested in data property
   let actualVehicles = [];
@@ -124,13 +139,32 @@ export default function CarSelectionPage() {
 
   return (
     <div className="car-selection-page">
-      <div className="page-header">
-        <h1>Available Vehicles</h1>
-        <p className="muted">Select a vehicle for your trip</p>
+      <div className="hero" style={{ backgroundImage: `linear-gradient(120deg, rgba(0,0,0,0.65), rgba(0,0,0,0.35)), url(${heroTexture})` }}>
+        <div>
+          <p className="eyebrow">Step 3 · Vehicles</p>
+          <h1>Choose your SIXT ride</h1>
+          <p className="muted">Curated like the SIXT storefront, tailored to your trip and passengers.</p>
+          {tripTags.length > 0 && (
+            <div className="chip-row">
+              {tripTags.map((tag) => (
+                <span key={tag.label} className="pill chip">
+                  <span className="chip-label">{tag.label}</span>
+                  <span className="chip-value">{tag.value}</span>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+        {smartGuardTips && (
+          <div className="card tips-card">
+            <p className="eyebrow">SmartGuard tips</p>
+            <p>{smartGuardTips}</p>
+          </div>
+        )}
       </div>
 
       {actualVehicles.length === 0 ? (
-        <div className="card">
+        <div className="card empty-card">
           <h2>No vehicles available</h2>
           {loadingVehicles ? (
             <p className="muted">Loading available vehicles from SIXT...</p>
@@ -146,96 +180,132 @@ export default function CarSelectionPage() {
           <button type="button" onClick={() => navigate('/')}>Back to intake</button>
         </div>
       ) : (
-        <div className="vehicle-grid">
-          {actualVehicles.map((vehicle, idx) => {
-            const vehicleId = vehicle?.id || vehicle?._id || idx;
-            const vehicleName = vehicle?.name || vehicle?.model || vehicle?.brand || 'Vehicle';
-            const modelAnnex = vehicle?.modelAnnex ? ` ${vehicle.modelAnnex}` : '';
-            const fullName = vehicleName + modelAnnex;
-            // Try multiple price sources: price, dailyRate, rate, listPrice, or pricing object
-            const price = vehicle?.price || vehicle?.dailyRate || vehicle?.rate || vehicle?.listPrice || vehicle?.cost || vehicle?.pricing?.displayPrice?.amount || vehicle?.pricing?.listPrice?.amount || 0;
-            const currency = vehicle?.currency || vehicle?.pricing?.displayPrice?.currency || vehicle?.pricing?.listPrice?.currency || 'EUR';
-            const category = vehicle?.category || vehicle?.class || 'Standard';
-            const seats = vehicle?.seats || vehicle?.passengerCapacity || 'N/A';
-            const transmission = vehicle?.transmission || vehicle?.transmissionType || '';
-            const fuelType = vehicle?.fuelType || vehicle?.fuel || '';
-
-            const imageUrl = vehicle?.images?.[0] || vehicle?.image || null;
-            const hasPrice = price > 0 || vehicle?.listPrice > 0;
-            const displayPrice = price > 0 ? price : vehicle?.listPrice || 0;
-
-            return (
-              <div key={vehicleId} className="vehicle-card">
-                {imageUrl && (
-                  <div className="vehicle-image-container">
-                    <img src='frontend/data/sixtcarbackground.jpg' className="background-image" />
-                    <img src={imageUrl} alt={fullName} className="vehicle-image" />
+        <>
+          {(recommendationResult?.explanations?.length > 0 || protections.length > 0 || addons.length > 0) && (
+            <div className="card insight-card">
+              <div>
+                <p className="eyebrow">SmartGuard insights</p>
+                <h3>Why these matches</h3>
+                <p className="muted">Explainers and recommended protections to mirror the SIXT experience.</p>
+              </div>
+              <div className="insight-grid">
+                {recommendationResult?.explanations?.length > 0 && (
+                  <div>
+                    <p className="label">Reasoning</p>
+                    <ul className="list">
+                      {recommendationResult.explanations.map((text, idx) => (
+                        <li key={idx}>{text}</li>
+                      ))}
+                    </ul>
                   </div>
                 )}
-                <div className="vehicle-card-content">
-                  <div className="vehicle-header">
-                    <h3>{fullName}</h3>
-                    {hasPrice && (
-                      <div className="vehicle-price">
-                        <span className="price-amount">
-                          {typeof displayPrice === 'number' ? `${currency === 'EUR' ? '€' : currency === 'USD' ? '$' : currency}${displayPrice.toFixed(2)}` : displayPrice}
-                        </span>
-                        <span className="price-period">/day</span>
-                        {vehicle?.listPrice && price === 0 && vehicle.listPrice > 0 && (
-                          <span className="price-note">List price</span>
-                        )}
-                      </div>
-                    )}
+                {protections.length > 0 && (
+                  <div>
+                    <p className="label">Protections</p>
+                    <ul className="list wrap">
+                      {protections.map((protection, idx) => (
+                        <li key={protection?.id || protection?._id || idx} className="pill">
+                          {protection?.name || protection?.tag || 'Protection'}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                  
-                  <div className="vehicle-details">
-                    <div className="detail-item">
-                      <span className="detail-label">Category</span>
-                      <span className="detail-value">{category}</span>
-                    </div>
-                    <div className="detail-item">
-                      <span className="detail-label">Seats</span>
-                      <span className="detail-value">{seats}</span>
-                    </div>
-                    {transmission && (
-                      <div className="detail-item">
-                        <span className="detail-label">Transmission</span>
-                        <span className="detail-value">{transmission}</span>
-                      </div>
-                    )}
-                    {fuelType && (
-                      <div className="detail-item">
-                        <span className="detail-label">Fuel</span>
-                        <span className="detail-value">{fuelType}</span>
-                      </div>
-                    )}
+                )}
+                {addons.length > 0 && (
+                  <div>
+                    <p className="label">Add-ons</p>
+                    <ul className="list wrap">
+                      {addons.map((addon, idx) => (
+                        <li key={addon?.id || addon?._id || idx} className="pill">
+                          {addon?.name || addon?.tag || 'Extra'}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-
-                  <button
-                    type="button"
-                    className="select-vehicle-btn"
-                    onClick={() => handleVehicleSelect(vehicle, idx)}
-                  >
-                    Select Vehicle
-                  </button>
-                </div>
+                )}
               </div>
-            );
-          })}
-        </div>
-      )}
+            </div>
+          )}
 
-      {recommendationResult?.explanations?.length > 0 && (
-        <div className="card recommendations-info">
-          <h3>Why these matches</h3>
-          <ul className="list">
-            {recommendationResult.explanations.map((text, idx) => (
-              <li key={idx}>{text}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+          <div className="vehicle-grid">
+            {actualVehicles.map((vehicle, idx) => {
+              const vehicleId = vehicle?.id || vehicle?._id || idx;
+              const vehicleName = vehicle?.name || vehicle?.model || vehicle?.brand || 'Vehicle';
+              const modelAnnex = vehicle?.modelAnnex ? ` ${vehicle.modelAnnex}` : '';
+              const fullName = vehicleName + modelAnnex;
+              // Try multiple price sources: price, dailyRate, rate, listPrice, or pricing object
+              const price = vehicle?.price || vehicle?.dailyRate || vehicle?.rate || vehicle?.listPrice || vehicle?.cost || vehicle?.pricing?.displayPrice?.amount || vehicle?.pricing?.listPrice?.amount || 0;
+              const currency = vehicle?.currency || vehicle?.pricing?.displayPrice?.currency || vehicle?.pricing?.listPrice?.currency || 'EUR';
+              const category = vehicle?.category || vehicle?.class || 'Standard';
+              const seats = vehicle?.seats || vehicle?.passengerCapacity || 'N/A';
+              const transmission = vehicle?.transmission || vehicle?.transmissionType || '';
+              const fuelType = vehicle?.fuelType || vehicle?.fuel || '';
 
+              const imageUrl = vehicle?.images?.[0] || vehicle?.image || null;
+              const hasPrice = price > 0 || vehicle?.listPrice > 0;
+              const displayPrice = price > 0 ? price : vehicle?.listPrice || 0;
+
+              return (
+                <div key={vehicleId} className="vehicle-card">
+                  <div className="vehicle-image-container" style={{ backgroundImage: `url(${heroTexture})` }}>
+                    {imageUrl && <img src={imageUrl} alt={fullName} className="vehicle-image" />}
+                    <div className="vehicle-badge">#{idx + 1} pick</div>
+                  </div>
+                  <div className="vehicle-card-content">
+                    <div className="vehicle-header">
+                      <h3>{fullName}</h3>
+                      {hasPrice && (
+                        <div className="vehicle-price">
+                          <span className="price-amount">
+                            {typeof displayPrice === 'number'
+                              ? `${currency === 'EUR' ? '€' : currency === 'USD' ? '$' : currency}${displayPrice.toFixed(2)}`
+                              : displayPrice}
+                          </span>
+                          <span className="price-period">/day</span>
+                          {vehicle?.listPrice && price === 0 && vehicle.listPrice > 0 && (
+                            <span className="price-note">List price</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="vehicle-details">
+                      <div className="detail-item">
+                        <span className="detail-label">Category</span>
+                        <span className="detail-value">{category}</span>
+                      </div>
+                      <div className="detail-item">
+                        <span className="detail-label">Seats</span>
+                        <span className="detail-value">{seats}</span>
+                      </div>
+                      {transmission && (
+                        <div className="detail-item">
+                          <span className="detail-label">Transmission</span>
+                          <span className="detail-value">{transmission}</span>
+                        </div>
+                      )}
+                      {fuelType && (
+                        <div className="detail-item">
+                          <span className="detail-label">Fuel</span>
+                          <span className="detail-value">{fuelType}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      className="select-vehicle-btn"
+                      onClick={() => handleVehicleSelect(vehicle, idx)}
+                    >
+                      Select Vehicle
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
     </div>
   );
 }
