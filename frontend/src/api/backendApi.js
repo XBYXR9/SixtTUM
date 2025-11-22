@@ -38,7 +38,7 @@ export async function getBookingVehicles(bookingId) {
     const errorText = await res.text();
     throw new Error(errorText || 'Unable to load vehicles');
   }
-
+  console.log("helppp")
   return res.json();
 }
 
