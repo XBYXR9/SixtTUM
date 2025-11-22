@@ -1,12 +1,6 @@
-import {
-  assignAddon,
-  assignProtection,
-  assignVehicle,
-  completeBooking,
-  getBooking,
-} from '../clients/sixtClient.js';
+import { assignProtection, assignVehicle, completeBooking, getBooking } from '../clients/sixtClient.js';
 
-export async function confirmSelection({ bookingId, vehicleId, protectionId, addonIds = [] }) {
+export async function confirmSelection({ bookingId, vehicleId, protectionId }) {
   if (!bookingId) {
     throw new Error('bookingId is required');
   }
@@ -17,14 +11,6 @@ export async function confirmSelection({ bookingId, vehicleId, protectionId, add
 
   if (protectionId) {
     await assignProtection(bookingId, protectionId);
-  }
-
-  if (Array.isArray(addonIds) && addonIds.length > 0) {
-    for (const addonId of addonIds) {
-      if (addonId) {
-        await assignAddon(bookingId, addonId);
-      }
-    }
   }
 
   await completeBooking(bookingId);

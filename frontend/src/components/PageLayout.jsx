@@ -1,6 +1,7 @@
+import { Outlet } from 'react-router-dom';
 import './PageLayout.css';
 
-export default function PageLayout({ children }) {
+export default function PageLayout() {
   return (
     <div className="page-shell">
       <header className="page-header">
@@ -9,7 +10,9 @@ export default function PageLayout({ children }) {
           <p className="subtitle">AI-powered rental upsell assistant</p>
         </div>
       </header>
-      <main className="page-content">{children}</main>
+      <main className="page-content">
+        <Outlet />
+      </main>
     </div>
   );
 }
