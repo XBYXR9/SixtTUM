@@ -4,7 +4,19 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import express from 'express';
 import cors from 'cors';
-import { blinkCar, lockCar, unlockCar, createBooking, getAvailableVehicles, getAvailableProtections, getAvailableAddons } from './clients/sixtClient.js';
+import {
+  blinkCar,
+  lockCar,
+  unlockCar,
+  createBooking,
+  getAvailableVehicles,
+  getAvailableProtections,
+  getAvailableAddons,
+  getBooking,
+  assignVehicle,
+  assignProtection,
+  completeBooking,
+} from './clients/sixtClient.js';
 import { buildRecommendations } from './services/recommendationService.js';
 import { chatIntake, generateProtectionHint } from './services/geminiService.js';
 import { confirmSelection } from './services/bookingService.js';
@@ -87,6 +99,109 @@ app.get('/api/auth/me', async (req, res) => {
   }
 });
 
+// SIXT API proxy endpoints compatible with the provided Postman collection
+app.post('/api/booking', async (req, res) => {
+  try {
+    const booking = await createBooking(req.body || {});
+    res.json(booking);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.get('/api/booking/:bookingId', async (req, res) => {
+  try {
+    const booking = await getBooking(req.params.bookingId);
+    res.json(booking);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.get('/api/booking/:bookingId/vehicles', async (req, res) => {
+  try {
+    const vehicles = await getAvailableVehicles(req.params.bookingId);
+    res.json(vehicles);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.get('/api/booking/:bookingId/protections', async (req, res) => {
+  try {
+    const protections = await getAvailableProtections(req.params.bookingId);
+    res.json(protections);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.get('/api/booking/:bookingId/addons', async (req, res) => {
+  try {
+    const addons = await getAvailableAddons(req.params.bookingId);
+    res.json(addons);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/booking/:bookingId/vehicles/:vehicleId', async (req, res) => {
+  const { bookingId, vehicleId } = req.params;
+  try {
+    const data = await assignVehicle(bookingId, vehicleId);
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/booking/:bookingId/protections/:packageId', async (req, res) => {
+  const { bookingId, packageId } = req.params;
+  try {
+    const data = await assignProtection(bookingId, packageId);
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/booking/:bookingId/complete', async (req, res) => {
+  try {
+    const data = await completeBooking(req.params.bookingId);
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/car/lock', async (req, res) => {
+  try {
+    const data = await lockCar();
+    res.json({ success: true, data });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/car/unlock', async (req, res) => {
+  try {
+    const data = await unlockCar();
+    res.json({ success: true, data });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/car/blink', async (req, res) => {
+  try {
+    const data = await blinkCar();
+    res.json({ success: true, data });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Backward compatible aliases used by the existing frontend
 app.post('/api/sixt/lock', async (req, res) => {
   try {
     const data = await lockCar();
