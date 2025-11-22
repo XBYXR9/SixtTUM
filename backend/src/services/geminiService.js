@@ -59,3 +59,42 @@ export async function chatIntake(conversation = [], intake = {}) {
     };
   }
 }
+
+export async function generateProtectionHint(intake = {}, recommendations = {}) {
+  if (!GEMINI_API_KEY) {
+    return {
+      hintText: 'Gemini is not configured. Please review the recommendations above.',
+    };
+  }
+
+  const prompt = `You are SIXT SmartGuard, a concise assistant. Given an intake summary and recommended vehicle/protection/addons, write 2-3 short lines explaining why these picks fit. Keep it friendly and focus on reassurance.`;
+  const body = {
+    system_instruction: {
+      parts: [{ text: prompt }],
+    },
+    contents: [
+      {
+        role: 'user',
+        parts: [
+          {
+            text: `Intake: ${JSON.stringify(intake)}\nRecommendations: ${JSON.stringify(recommendations)}`,
+          },
+        ],
+      },
+    ],
+    generation_config: {
+      temperature: 0.35,
+      max_output_tokens: 120,
+    },
+  };
+
+  try {
+    const { data } = await axios.post(`${GEMINI_ENDPOINT}?key=${GEMINI_API_KEY}`, body);
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    return { hintText: text.trim() };
+  } catch (error) {
+    return {
+      hintText: 'Hint service is temporarily unavailable. Please choose the options you prefer.',
+    };
+  }
+}

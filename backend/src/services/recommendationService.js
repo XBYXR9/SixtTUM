@@ -3,6 +3,7 @@ import {
   getAvailableVehicles,
   getAvailableProtections,
   getAvailableAddons,
+  getBooking,
 } from '../clients/sixtClient.js';
 import { getEmptyIntake, validateIntake } from '../models/intake.js';
 import {
@@ -26,7 +27,7 @@ const prioritizeByTags = (items, preferredTags = [], key = 'tag') => {
   });
 };
 
-export async function buildRecommendations(intake) {
+export async function buildRecommendations(intake, { bookingId } = {}) {
   const validation = validateIntake(intake);
   if (!validation.valid) {
     return { valid: false, errors: validation.errors };
@@ -45,12 +46,43 @@ export async function buildRecommendations(intake) {
     luggage: normalizedIntake.luggage,
   };
 
-  const bookingResponse = await createBooking(bookingPayload);
-  const bookingId = bookingResponse?.id || bookingResponse?.bookingId || bookingResponse?.data?.id;
+  let currentBookingId = bookingId;
+  let vehicles = [];
+  let protections = [];
+  let addons = [];
 
-  const vehicles = await getAvailableVehicles(bookingId);
-  const protections = await getAvailableProtections(bookingId);
-  const addons = await getAvailableAddons(bookingId);
+  // Try to create booking and fetch data from SIXT API, but continue if it fails
+  try {
+    if (currentBookingId) {
+      await getBooking(currentBookingId);
+    } else {
+      const bookingResponse = await createBooking(bookingPayload);
+      currentBookingId = bookingResponse?.id || bookingResponse?.bookingId || bookingResponse?.data?.id;
+    }
+
+    if (currentBookingId) {
+      try {
+        vehicles = await getAvailableVehicles(currentBookingId);
+      } catch (error) {
+        console.warn('Failed to fetch vehicles from SIXT API:', error.message);
+      }
+
+      try {
+        protections = await getAvailableProtections(currentBookingId);
+      } catch (error) {
+        console.warn('Failed to fetch protections from SIXT API:', error.message);
+      }
+
+      try {
+        addons = await getAvailableAddons(currentBookingId);
+      } catch (error) {
+        console.warn('Failed to fetch addons from SIXT API:', error.message);
+      }
+    }
+  } catch (error) {
+    console.warn('SIXT API unavailable, continuing with recommendations based on intake data:', error.message);
+    // Continue without booking ID - we can still provide recommendations
+  }
 
   const vehiclesOrdered = Array.isArray(vehicles)
     ? [...vehicles].sort((a, b) => {
@@ -71,7 +103,7 @@ export async function buildRecommendations(intake) {
 
   return {
     valid: true,
-    bookingId,
+    bookingId: currentBookingId,
     riskScores,
     vehicleCategoryRecommendation,
     vehiclesOrdered,

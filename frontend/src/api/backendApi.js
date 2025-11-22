@@ -1,4 +1,4 @@
-const BASE_URL = 'http://localhost:3000';
+const BASE_URL = '';
 
 async function postJson(path, body) {
   const res = await fetch(`${BASE_URL}${path}`, {
@@ -23,14 +23,22 @@ export function postRecommendations(intake) {
   return postJson('/api/smartguard/recommend', { intake });
 }
 
+export function getSixtVehicles(intake) {
+  return postJson('/api/sixt/vehicles', { intake });
+}
+
 export function postAiHints(intake, recommendations) {
   return postJson('/api/ai/hints', { intake, recommendations })
-    .then((res) => res.hints || '')
+    .then((res) => res.hints || res.hintText || '')
     .catch((error) => {
       // Optional endpoint - swallow errors and allow the flow to continue
       console.warn('AI hints endpoint unavailable', error);
       return '';
     });
+}
+
+export function confirmSmartGuardSelection({ bookingId, vehicleId, protectionId, addonIds }) {
+  return postJson('/api/smartguard/confirmSelection', { bookingId, vehicleId, protectionId, addonIds });
 }
 
 export function lockCar() {

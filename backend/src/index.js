@@ -1,9 +1,10 @@
 import dotenv from 'dotenv';
 import express from 'express';
 import cors from 'cors';
-import { blinkCar, lockCar, unlockCar } from './clients/sixtClient.js';
+import { blinkCar, lockCar, unlockCar, createBooking, getAvailableVehicles, getAvailableProtections, getAvailableAddons } from './clients/sixtClient.js';
 import { buildRecommendations } from './services/recommendationService.js';
-import { chatIntake } from './services/geminiService.js';
+import { chatIntake, generateProtectionHint } from './services/geminiService.js';
+import { confirmSelection } from './services/bookingService.js';
 import { getEmptyIntake, getMissingFields } from './models/intake.js';
 
 dotenv.config();
@@ -49,14 +50,71 @@ app.post('/api/sixt/blink', async (req, res) => {
 });
 
 app.post('/api/smartguard/recommend', async (req, res) => {
-  const { intake } = req.body || {};
+  const { intake, bookingId } = req.body || {};
   try {
-    const result = await buildRecommendations(intake || {});
+    const result = await buildRecommendations(intake || {}, { bookingId });
     if (!result.valid) {
       return res.status(400).json({ success: false, errors: result.errors });
     }
 
     res.json({ success: true, ...result });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/sixt/vehicles', async (req, res) => {
+  const { intake } = req.body || {};
+  try {
+    // Create booking with SIXT API
+    const bookingPayload = {
+      driver: intake?.driver || {},
+      group: intake?.group || {},
+      trip: intake?.trip || {},
+      preferences: intake?.preferences || {},
+      luggage: intake?.luggage || {},
+    };
+
+    const bookingResponse = await createBooking(bookingPayload);
+    const bookingId = bookingResponse?.id || bookingResponse?.bookingId || bookingResponse?.data?.id;
+
+    if (!bookingId) {
+      return res.status(400).json({ success: false, error: 'Booking could not be created' });
+    }
+
+    // Get available vehicles, protections, and addons
+    const vehicles = await getAvailableVehicles(bookingId);
+    const protections = await getAvailableProtections(bookingId);
+    const addons = await getAvailableAddons(bookingId);
+
+    res.json({
+      success: true,
+      bookingId,
+      vehiclesOrdered: Array.isArray(vehicles) ? vehicles : [],
+      protectionsOrdered: Array.isArray(protections) ? protections : [],
+      addonsSuggested: Array.isArray(addons) ? addons : [],
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/smartguard/confirmSelection', async (req, res) => {
+  const { bookingId, vehicleId, protectionId, addonIds = [] } = req.body || {};
+
+  try {
+    const booking = await confirmSelection({ bookingId, vehicleId, protectionId, addonIds });
+    res.json({ success: true, booking });
+  } catch (error) {
+    res.status(400).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/ai/hints', async (req, res) => {
+  const { intake, recommendations } = req.body || {};
+  try {
+    const { hintText } = await generateProtectionHint(intake || {}, recommendations || {});
+    res.json({ success: true, hintText, hints: hintText });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }

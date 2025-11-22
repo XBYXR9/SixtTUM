@@ -15,10 +15,10 @@ export default function ProtectionSelectionPage() {
     protectionsOrdered,
     addonsSuggested,
     selectedVehicle,
-    selectedProtection,
     setSelectedProtection,
   } = useBooking();
   const recommendedProtection = useMemo(() => protectionsOrdered?.[0] || null, [protectionsOrdered]);
+  const otherProtections = useMemo(() => protectionsOrdered?.slice(1) || [], [protectionsOrdered]);
   const [selectedId, setSelectedId] = useState<string | number | null>(
     protectionId(recommendedProtection, 0)
   );
@@ -53,14 +53,15 @@ export default function ProtectionSelectionPage() {
     const chosen = protectionsOrdered.find(
       (option, idx) => protectionId(option, idx) === selectedId
     );
-    setSelectedProtection(chosen || recommendedProtection);
+    const selectedProtection = chosen || recommendedProtection;
+    setSelectedProtection(selectedProtection);
     setSubmitting(true);
     setError(null);
     try {
       await postReservationSelections({
         bookingId,
         vehicle: selectedVehicle,
-        protection: chosen || recommendedProtection,
+        protection: selectedProtection,
         addons: addonsSuggested,
       });
       navigate('/summary');
@@ -97,31 +98,63 @@ export default function ProtectionSelectionPage() {
       {aiHint && <div className="hint-box">💡 {aiHint}</div>}
       {error && <div className="card error">{error}</div>}
 
-      <div className="protection-list">
-        {protectionsOrdered.map((protection, idx) => {
-          const id = protectionId(protection, idx);
-          const isRecommended = idx === 0;
-          const isSelected = selectedId === id;
-          return (
-            <label key={id} className={`protection-item ${isSelected ? 'selected' : ''}`}>
-              <input
-                type="radio"
-                name="protection"
-                checked={isSelected}
-                onChange={() => setSelectedId(id)}
-              />
-              <div className="protection-body">
-                <div className="protection-heading">
-                  <span className="name">{protection?.name || 'Protection'}</span>
-                  <span className="tag">{protection?.tag || 'Package'}</span>
-                </div>
-                {isRecommended && <span className="rec-pill">Recommended</span>}
-                {protection?.description && <p className="muted">{protection.description}</p>}
+      {recommendedProtection && (
+        <div className="protection-list">
+          <label
+            className={`protection-item ${
+              selectedId === protectionId(recommendedProtection, 0) ? 'selected' : ''
+            }`}
+          >
+            <input
+              type="radio"
+              name="protection"
+              checked={selectedId === protectionId(recommendedProtection, 0)}
+              onChange={() => setSelectedId(protectionId(recommendedProtection, 0))}
+            />
+            <div className="protection-body">
+              <div className="protection-heading">
+                <span className="name">{recommendedProtection?.name || 'Protection'}</span>
+                <span className="tag">{recommendedProtection?.tag || 'Package'}</span>
               </div>
-            </label>
-          );
-        })}
-      </div>
+              <span className="rec-pill">Recommended</span>
+              {recommendedProtection?.description && (
+                <p className="muted">{recommendedProtection.description}</p>
+              )}
+            </div>
+          </label>
+        </div>
+      )}
+
+      {otherProtections.length > 0 && (
+        <>
+          <p className="muted" style={{ marginTop: '16px', marginBottom: '8px' }}>
+            Other options
+          </p>
+          <div className="protection-list">
+            {otherProtections.map((protection, idx) => {
+              const id = protectionId(protection, idx + 1);
+              const isSelected = selectedId === id;
+              return (
+                <label key={id} className={`protection-item ${isSelected ? 'selected' : ''}`}>
+                  <input
+                    type="radio"
+                    name="protection"
+                    checked={isSelected}
+                    onChange={() => setSelectedId(id)}
+                  />
+                  <div className="protection-body">
+                    <div className="protection-heading">
+                      <span className="name">{protection?.name || 'Protection'}</span>
+                      <span className="tag">{protection?.tag || 'Package'}</span>
+                    </div>
+                    {protection?.description && <p className="muted">{protection.description}</p>}
+                  </div>
+                </label>
+              );
+            })}
+          </div>
+        </>
+      )}
 
       {addonsSuggested?.length > 0 && (
         <div className="addon-box">

@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
-import { postAiHints, postRecommendations } from '../api/backendApi.js';
-import { useNavigate } from '../routes/RouterContext.jsx';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { postAiHints, getSixtVehicles } from '../api/backendApi.js';
+import { useBooking } from '../context/BookingContext.tsx';
 import './IntakeFormPage.css';
 
 const relationshipOptions = ['solo', 'family', 'friends', 'coworkers', 'mixed'];
@@ -24,8 +25,17 @@ const computePickupTimeOfDay = (dateTimeString) => {
   return 'night';
 };
 
-export default function IntakeFormPage({ onRecommendationReady }) {
+export default function IntakeFormPage() {
   const navigate = useNavigate();
+  const {
+    setRecommendationResult,
+    setSelectedVehicle,
+    setSelectedProtection,
+    setIntake,
+    setSmartGuardTips,
+    resetBooking,
+    setCompletedBooking,
+  } = useBooking();
   const [form, setForm] = useState({
     age: '',
     yearsOfLicense: '',
@@ -47,6 +57,12 @@ export default function IntakeFormPage({ onRecommendationReady }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [tips, setTips] = useState('');
+
+  useEffect(() => {
+    // Only reset when component first mounts
+    resetBooking();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const intakePreview = useMemo(() => {
     const pickupTimeOfDay = computePickupTimeOfDay(form.pickupDateTime);
@@ -104,7 +120,7 @@ export default function IntakeFormPage({ onRecommendationReady }) {
     setTips('');
 
     try {
-      const recommendationResult = await postRecommendations(intakePreview);
+      const recommendationResult = await getSixtVehicles(intakePreview);
       let smartGuardTips = '';
 
       try {
@@ -114,15 +130,13 @@ export default function IntakeFormPage({ onRecommendationReady }) {
       }
 
       setTips(smartGuardTips);
-
-      const payload = {
-        intake: intakePreview,
-        recommendationResult,
-        smartGuardTips,
-      };
-
-      onRecommendationReady?.(payload);
-      navigate('/cars', payload);
+      setIntake(intakePreview);
+      setSmartGuardTips(smartGuardTips);
+      setRecommendationResult(recommendationResult);
+      setSelectedVehicle(null);
+      setSelectedProtection(null);
+      setCompletedBooking(null);
+      navigate('/cars');
     } catch (requestError) {
       setError(requestError.message || 'Something went wrong while submitting the form.');
     } finally {
