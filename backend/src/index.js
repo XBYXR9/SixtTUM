@@ -6,6 +6,7 @@ import { buildRecommendations } from './services/recommendationService.js';
 import { chatIntake, generateProtectionHint } from './services/geminiService.js';
 import { confirmSelection } from './services/bookingService.js';
 import { getEmptyIntake, getMissingFields } from './models/intake.js';
+import { getProfileFromToken, loginWithEmailPassword, signupWithEmailPassword } from './services/auth/authService.js';
 
 dotenv.config();
 
@@ -20,6 +21,57 @@ app.use(express.json());
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
+});
+
+app.post('/api/auth/signup', async (req, res) => {
+  const { email, password } = req.body || {};
+
+  if (!email || !password) {
+    return res.status(400).json({ success: false, error: 'Email and password are required.' });
+  }
+
+  try {
+    const authResult = await signupWithEmailPassword(email, password);
+    res.json({ success: true, ...authResult });
+  } catch (error) {
+    res.status(400).json({ success: false, error: error?.response?.data?.error?.message || error.message });
+  }
+});
+
+app.post('/api/auth/login', async (req, res) => {
+  const { email, password } = req.body || {};
+
+  if (!email || !password) {
+    return res.status(400).json({ success: false, error: 'Email and password are required.' });
+  }
+
+  try {
+    const authResult = await loginWithEmailPassword(email, password);
+    res.json({ success: true, ...authResult });
+  } catch (error) {
+    res.status(400).json({ success: false, error: error?.response?.data?.error?.message || error.message });
+  }
+});
+
+app.get('/api/auth/me', async (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.replace('Bearer', '').trim();
+
+  if (!token) {
+    return res.status(401).json({ success: false, error: 'Authorization token missing.' });
+  }
+
+  try {
+    const user = await getProfileFromToken(token);
+
+    if (!user) {
+      return res.status(401).json({ success: false, error: 'Invalid authentication token.' });
+    }
+
+    res.json({ success: true, user });
+  } catch (error) {
+    res.status(400).json({ success: false, error: error?.response?.data?.error?.message || error.message });
+  }
 });
 
 app.post('/api/sixt/lock', async (req, res) => {
