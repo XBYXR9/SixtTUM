@@ -4,145 +4,86 @@ import { SIXT_BASE_URL, SIXT_API_KEY } from '../config/sixtConfig.js';
 console.log('Using SIXT_BASE_URL =', SIXT_BASE_URL);
 console.log('Using SIXT_API_KEY =', SIXT_API_KEY ? '***' + SIXT_API_KEY.slice(-4) : 'NOT SET');
 
-const headers = {
-  'Content-Type': 'application/json',
-};
-
-// Add API key to headers if provided
-if (SIXT_API_KEY) {
-  // Try X-API-Key header (common format)
-  headers['X-API-Key'] = SIXT_API_KEY;
-}
-
-const api = axios.create({
+const client = axios.create({
   baseURL: SIXT_BASE_URL,
-  headers,
+  headers: {
+    'Content-Type': 'application/json',
+    ...(SIXT_API_KEY ? { Authorization: `Bearer ${SIXT_API_KEY}` } : {}),
+  },
 });
 
-const handleError = (error, context) => {
-  const status = error.response?.status;
-  const url = error.response?.config?.url;
-  console.error(`${context} error:`, status, url);
+client.interceptors.request.use((config) => {
+  console.log('[SIXT REQUEST]', config.method?.toUpperCase(), config.baseURL + (config.url || ''), 'body:', config.data);
+  return config;
+});
 
-  if (error.response) {
-    const rawData = error.response.data;
-    const isHtmlString = typeof rawData === 'string' && rawData.trim().toLowerCase().startsWith('<!doctype');
-    const message = error.response.data?.message || (!isHtmlString && JSON.stringify(rawData));
-    const fallbackMessage = isHtmlString ? 'Received HTML error response from SIXT API' : error.message;
-
-    throw new Error(`${context} failed with status ${status} at ${url}: ${message || fallbackMessage}`);
-  }
-  throw new Error(`${context} failed: ${error.message}`);
-};
+client.interceptors.response.use(
+  (response) => {
+    console.log('[SIXT RESPONSE]', response.status, response.config.url);
+    return response;
+  },
+  (error) => {
+    console.error(
+      '[SIXT ERROR]',
+      error.response?.status,
+      error.response?.config?.url,
+      error.response?.data || error.message,
+    );
+    return Promise.reject(error);
+  },
+);
 
 export async function createBooking(payload) {
-  try {
-    const response = await api.post('/api/booking', payload);
-    return response.data;
-  } catch (error) {
-    handleError(error, 'Create booking');
-  }
+  const res = await client.post('/api/booking', payload);
+  return res.data;
 }
 
 export async function getBooking(bookingId) {
-  try {
-    const response = await api.get(`/api/booking/${bookingId}`);
-    return response.data;
-  } catch (error) {
-    handleError(error, 'Get booking');
-  }
+  const res = await client.get(`/api/booking/${bookingId}`);
+  return res.data;
 }
 
 export async function getAvailableVehicles(bookingId) {
-  try {
-    const response = await api.get(`/api/booking/${bookingId}/vehicles`);
-    return response.data;
-  } catch (error) {
-    handleError(error, 'Get available vehicles');
-  }
+  const res = await client.get(`/api/booking/${bookingId}/vehicles`);
+  return res.data;
 }
 
 export async function getAvailableProtections(bookingId) {
-  try {
-    const response = await api.get(`/api/booking/${bookingId}/protections`);
-    return response.data;
-  } catch (error) {
-    handleError(error, 'Get available protections');
-  }
+  const res = await client.get(`/api/booking/${bookingId}/protections`);
+  return res.data;
 }
 
 export async function getAvailableAddons(bookingId) {
-  try {
-    const response = await api.get(`/api/booking/${bookingId}/addons`);
-    return response.data;
-  } catch (error) {
-    handleError(error, 'Get available addons');
-  }
+  const res = await client.get(`/api/booking/${bookingId}/addons`);
+  return res.data;
 }
 
 export async function assignVehicle(bookingId, vehicleId) {
-  try {
-    // API expects POST to /api/booking/{bookingId}/vehicles/{vehicleId} (no body)
-    const response = await api.post(`/api/booking/${bookingId}/vehicles/${vehicleId}`);
-    return response.data;
-  } catch (error) {
-    handleError(error, 'Assign vehicle');
-  }
+  const res = await client.post(`/api/booking/${bookingId}/vehicles/${vehicleId}`);
+  return res.data;
 }
 
-export async function assignProtection(bookingId, protectionId) {
-  try {
-    // API expects POST to /api/booking/{bookingId}/protections/{packageId} (no body)
-    const response = await api.post(`/api/booking/${bookingId}/protections/${protectionId}`);
-    return response.data;
-  } catch (error) {
-    handleError(error, 'Assign protection');
-  }
-}
-
-export async function assignAddon(bookingId, addonId) {
-  try {
-    // Note: Assign addon endpoint not documented in API, using similar pattern
-    // If this doesn't work, addons may need to be assigned differently
-    const response = await api.post(`/api/booking/${bookingId}/addons/${addonId}`);
-    return response.data;
-  } catch (error) {
-    handleError(error, 'Assign addon');
-  }
+export async function assignProtection(bookingId, packageId) {
+  const res = await client.post(`/api/booking/${bookingId}/protections/${packageId}`);
+  return res.data;
 }
 
 export async function completeBooking(bookingId) {
-  try {
-    const response = await api.post(`/api/booking/${bookingId}/complete`);
-    return response.data;
-  } catch (error) {
-    handleError(error, 'Complete booking');
-  }
+  const res = await client.post(`/api/booking/${bookingId}/complete`);
+  return res.data;
 }
 
 export async function lockCar() {
-  try {
-    const response = await api.post('/api/car/lock');
-    return response.data;
-  } catch (error) {
-    handleError(error, 'Lock car');
-  }
+  const res = await client.post('/api/car/lock');
+  return res.data;
 }
 
 export async function unlockCar() {
-  try {
-    const response = await api.post('/api/car/unlock');
-    return response.data;
-  } catch (error) {
-    handleError(error, 'Unlock car');
-  }
+  const res = await client.post('/api/car/unlock');
+  return res.data;
 }
 
 export async function blinkCar() {
-  try {
-    const response = await api.post('/api/car/blink');
-    return response.data;
-  } catch (error) {
-    handleError(error, 'Blink car');
-  }
+  const res = await client.post('/api/car/blink');
+  return res.data;
 }

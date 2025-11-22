@@ -100,10 +100,10 @@ app.post('/api/sixt/vehicles', async (req, res) => {
 });
 
 app.post('/api/smartguard/confirmSelection', async (req, res) => {
-  const { bookingId, vehicleId, protectionId, addonIds = [] } = req.body || {};
+  const { bookingId, vehicleId, protectionId } = req.body || {};
 
   try {
-    const booking = await confirmSelection({ bookingId, vehicleId, protectionId, addonIds });
+    const booking = await confirmSelection({ bookingId, vehicleId, protectionId });
     res.json({ success: true, booking });
   } catch (error) {
     res.status(400).json({ success: false, error: error.message });
