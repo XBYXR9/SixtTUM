@@ -94,3 +94,16 @@ select {
 .muted {
   color: var(--sixt-muted);
 }
+
+.star-rating {
+  display: inline-flex;
+  gap: 0.1rem;
+  color: var(--sixt-orange);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.star-rating .star-empty {
+  color: rgba(255, 255, 255, 0.35);
+  opacity: 0.6;
+}
