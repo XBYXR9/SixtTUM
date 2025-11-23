@@ -1,5 +1,6 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import PageLayout from './components/PageLayout.jsx';
+import PageTransition from './components/PageTransition.jsx';
 import AuthPage from './pages/AuthPage.tsx';
 import BookingSummaryPage from './pages/BookingSummaryPage.jsx';
 import CarDetailPage from './pages/CarDetailPage.jsx';
@@ -18,7 +19,14 @@ import ProtectedRoute from './routes/ProtectedRoute.jsx';
 function App() {
   return (
     <Routes>
-      <Route path="/auth" element={<AuthPage />} />
+      <Route 
+        path="/auth" 
+        element={
+          <PageTransition>
+            <AuthPage />
+          </PageTransition>
+        } 
+      />
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<PageLayout />}>
           <Route index element={<LandingPage />} />
