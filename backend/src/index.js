@@ -39,6 +39,7 @@ import {
   summarizeBehavior,
 } from './services/behaviorService.js';
 import recommendationsRouter from './routes/recommendations.js';
+import { scoreVehicleForIntake } from './services/recommendationEngine.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -460,16 +461,44 @@ app.post('/api/sixt/vehicles', async (req, res) => {
     // Limit to first 50 vehicles to prevent excessive data
     const limitedVehicles = uniqueVehicles.slice(0, 50);
 
+    const scoredVehicles = limitedVehicles
+      .map((vehicle) => {
+        const matchScore = scoreVehicleForIntake(vehicle, intake);
+        const passengers = intake?.group?.totalPassengers || intake?.group?.passengers || 0;
+        const luggage = intake?.luggage?.largeSuitcases || intake?.luggageCount || 0;
+        let label = null;
+
+        if (passengers && vehicle?.passengersCount >= passengers) {
+          label = 'Fits your crew';
+        }
+        if (luggage && vehicle?.bagsCount >= luggage) {
+          label = label ? `${label} · Luggage ready` : 'Luggage ready';
+        }
+        if (!label && matchScore >= 20) {
+          label = 'Recommended for you';
+        }
+
+        return {
+          ...vehicle,
+          matchScore,
+          recommendationLabel: label,
+        };
+      })
+      .sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0));
+
+    const recommendedVehicleId = scoredVehicles?.[0]?.id || scoredVehicles?.[0]?._id;
+
     // Ensure protections and addons are arrays
     const protectionsArray = Array.isArray(protections) ? protections : [];
     const addonsArray = Array.isArray(addons) ? addons : [];
 
-    console.log(`[API] Returning ${limitedVehicles.length} unique vehicles (from ${vehiclesArray.length} total), ${protectionsArray.length} protections, ${addonsArray.length} addons`);
+    console.log(`[API] Returning ${scoredVehicles.length} unique vehicles (from ${vehiclesArray.length} total), ${protectionsArray.length} protections, ${addonsArray.length} addons`);
 
     res.json({
       success: true,
       bookingId,
-      vehiclesOrdered: limitedVehicles,
+      vehiclesOrdered: scoredVehicles,
+      recommendedVehicleId,
       protectionsOrdered: protectionsArray,
       addonsSuggested: addonsArray,
     });

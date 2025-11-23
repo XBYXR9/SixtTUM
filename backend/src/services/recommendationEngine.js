@@ -114,6 +114,65 @@ export function normalizeVehicle(raw) {
   };
 }
 
+function extractIntakeNumbers(intake = {}) {
+  return {
+    passengers:
+      intake?.group?.totalPassengers || intake?.group?.passengers || intake?.passengers || intake?.trip?.passengers || 1,
+    luggage: intake?.luggage?.largeSuitcases || intake?.luggage?.bagsCount || intake?.luggageCount || 0,
+    smallBags: intake?.luggage?.smallBags || 0,
+    budgetLevel: intake?.preferences?.budgetLevel || intake?.preferences?.budgetStyle || intake?.budgetLevel,
+    priorities: intake?.preferences?.priorities || intake?.priorities || [],
+    destinationType: intake?.trip?.destinationType || intake?.destinationType,
+    tripPurpose: intake?.trip?.purpose || intake?.tripPurpose,
+    weather: intake?.context?.weatherCondition || intake?.trip?.weather || intake?.expectedWeather,
+    driverAge: intake?.driver?.age || intake?.driverAge,
+    yearsLicensed: intake?.driver?.yearsLicensed || intake?.driver?.yearsOfLicense || intake?.driverYearsLicensed,
+    durationDays: intake?.trip?.durationDays || intake?.tripDurationDays,
+  };
+}
+
+export function scoreVehicleForIntake(vehicle, intake = {}) {
+  const context = extractIntakeNumbers(intake);
+  let score = 0;
+
+  const seats = vehicle.passengerCapacity || vehicle.seats || vehicle.passengersCount || 0;
+  const luggage = vehicle.bagsCount || vehicle.luggageCapacity || vehicle.luggage || 0;
+
+  if (context.passengers && seats >= context.passengers) score += 18;
+  if (context.passengers > 4 && (vehicle.isSUV || /van|mpv/i.test(vehicle.class || ''))) score += 10;
+  if (luggage >= context.luggage) score += 8;
+  if (context.luggage > 3 && (vehicle.isSUV || /wagon|estate/i.test(vehicle.category || ''))) score += 6;
+
+  if (/SUV|premium|lux/i.test(vehicle.category || vehicle.groupType || '')) score += 6;
+  if (/compact|mini|small/i.test(vehicle.category || vehicle.groupType || '') && context.destinationType === 'city') score += 8;
+  if ((context.destinationType === 'mountain' || context.destinationType === 'mountains') && /awd|4x4/i.test(`${vehicle.drivetrain || ''} ${vehicle.attributes || ''}`)) score += 10;
+
+  if (context.tripPurpose === 'business' || context.destinationType === 'business') {
+    if (/lux|premium/i.test(vehicle.category || '')) score += 10;
+  }
+
+  if (context.weather === 'snow' && /awd|4x4/i.test(`${vehicle.drivetrain || ''} ${vehicle.attributes || ''}`)) score += 8;
+  if (context.weather === 'rain' && vehicle.hasAssistLaneKeeping) score += 4;
+
+  if (context.budgetLevel === 'low') {
+    if (!/lux|premium/i.test(vehicle.category || '')) score += 6;
+    if ((vehicle.pricing?.listPrice?.amount || vehicle.price || 0) < 60) score += 4;
+  }
+  if (context.budgetLevel === 'high') {
+    if (/lux|premium/i.test(vehicle.category || '')) score += 8;
+  }
+
+  const priorityList = Array.isArray(context.priorities) ? context.priorities : [];
+  if (priorityList.includes('eco') && /(ev|electric|hybrid)/i.test(`${vehicle.fuelType || ''} ${vehicle.model || ''}`)) score += 7;
+  if (priorityList.includes('safety') && (vehicle.hasAssistCollisionWarning || vehicle.hasAssistLaneKeeping)) score += 5;
+  if (priorityList.includes('fun') && /convertible|sport/i.test(vehicle.category || '')) score += 4;
+
+  if (context.driverAge && context.driverAge < 25 && /compact|mini|small/i.test(vehicle.category || '')) score += 3;
+  if (context.durationDays && context.durationDays > 10 && (vehicle.isSUV || /van/i.test(vehicle.category || ''))) score += 5;
+
+  return score;
+}
+
 export function scoreVehicle(vehicle, form) {
   let score = 0;
   const seats = vehicle.seats || 0;

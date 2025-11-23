@@ -88,10 +88,16 @@ export default function CarSelectionPage(props: CarSelectionPageProps) {
   }, [intake, recommendationResult]);
 
   const vehicles = recommendationResult?.vehiclesOrdered ?? [];
+  const orderedVehicles = useMemo(() => {
+    const list = Array.isArray(vehicles) ? [...vehicles] : [];
+    list.sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0));
+    return list;
+  }, [vehicles]);
   const recommendedCategory = recommendationResult?.vehicleCategoryRecommendation
     ?? (intake as Record<string, unknown> | undefined)?.vehicleCategory
     ?? 'Personalized selection';
   const aiHint = recommendationResult?.explanations?.[0];
+  const recommendedVehicleId = recommendationResult?.recommendedVehicleId || orderedVehicles?.[0]?.id;
 
   const handleSelectVehicle = (vehicle: Vehicle) => {
     const bookingId = recommendationResult?.bookingId || params.bookingId || 'current';
@@ -142,12 +148,13 @@ export default function CarSelectionPage(props: CarSelectionPageProps) {
       </div>
 
       <div className="car-grid">
-        {vehicles.length === 0 && (
+        {orderedVehicles.length === 0 && (
           <div className="card empty-state">No vehicles returned from SmartGuard.</div>
         )}
 
-        {vehicles.map((vehicle, index) => {
-          const isRecommended = index < Math.min(3, vehicles.length);
+        {orderedVehicles.map((vehicle, index) => {
+          const isRecommended = `${vehicle.id}` === `${recommendedVehicleId}` || index === 0;
+          const badge = vehicle.recommendationLabel || (isRecommended ? 'Recommended for you' : 'Smart match');
           const subtitle = vehicle.category ?? vehicle.class ?? 'Category unavailable';
           const specs = [
             vehicle.seats ? `${vehicle.seats} seats` : null,
@@ -165,7 +172,7 @@ export default function CarSelectionPage(props: CarSelectionPageProps) {
               className={`car-card ${isRecommended ? 'recommended' : ''}`}
               onClick={() => handleSelectVehicle(vehicle)}
             >
-              {isRecommended && <span className="recommendation-chip">Recommended</span>}
+              {isRecommended && <span className="recommendation-chip prominent">{badge}</span>}
               <h3 className="car-title">{vehicle.name ?? vehicle.model ?? 'Vehicle option'}</h3>
               <p className="car-subtitle">{subtitle}</p>
               {specs.length > 0 && (

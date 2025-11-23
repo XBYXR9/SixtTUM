@@ -6,10 +6,32 @@ import { buildPickupTotals, formatMoney } from '../utils/pricing';
 import { BehaviorCategory, classifyUserForBooking, getBehaviorEvents } from '../analytics/behaviorTracker';
 import './CheckInPage.css';
 
-function buildUpsellOffers(booking: any, category: BehaviorCategory) {
+function buildUpsellOffers(booking: any, category: BehaviorCategory, intake?: any) {
   const offers = [] as any[];
   const duration = booking?.trip?.durationDays || 0;
   const baseVehicle = booking?.vehicle?.model || booking?.vehicle?.name || 'your car';
+  const driverAge = intake?.driver?.age;
+  const weather = intake?.context?.weatherCondition || intake?.trip?.weather;
+
+  if (driverAge && driverAge < 25) {
+    offers.push({
+      id: 'young-driver-shield',
+      title: 'Young driver protection',
+      explanation: 'Extra coverage tailored for newer drivers with lower pickup pricing.',
+      deltaAmount: Math.max(24, booking?.protection?.price?.displayPrice?.amount || 0),
+      discountPercentage: booking?.protection?.price?.discountPercentage || 15,
+    });
+  }
+
+  if (weather === 'snow') {
+    offers.push({
+      id: 'winter-ready',
+      title: 'Winter ready bundle',
+      explanation: 'Snow tires, windshield coverage, and roadside support tuned for snowy roads.',
+      deltaAmount: 22,
+      discountPercentage: 10,
+    });
+  }
 
   if (category === 'RISK_AWARE') {
     offers.push({
@@ -83,7 +105,7 @@ function buildUpsellOffers(booking: any, category: BehaviorCategory) {
 export default function CheckInPage() {
   const navigate = useNavigate();
   const params = useParams();
-  const { bookingId: ctxBookingId, selectedAddons, setSelectedAddons, completedBooking } = useBooking();
+  const { bookingId: ctxBookingId, selectedAddons, setSelectedAddons, completedBooking, intake } = useBooking();
   const bookingId = params.bookingId || ctxBookingId || '';
   const [bookingDetails, setBookingDetails] = useState<any>(completedBooking || null);
   const [loading, setLoading] = useState(true);
@@ -118,6 +140,13 @@ export default function CheckInPage() {
     [bookingDetails, selectedAddons],
   );
 
+  const [stageProgress, setStageProgress] = useState(
+    ['Verification', 'Protection upsell', 'Add-ons upsell', 'Final confirmation'].map((label) => ({
+      label,
+      status: 'pending',
+    })),
+  );
+
   useEffect(() => {
     async function load() {
       if (!bookingId) return;
@@ -138,9 +167,27 @@ export default function CheckInPage() {
     load();
   }, [bookingId]);
 
+  useEffect(() => {
+    let idx = 0;
+    const interval = setInterval(() => {
+      setStageProgress((prev) =>
+        prev.map((stage, stageIdx) => ({
+          ...stage,
+          status: stageIdx <= idx ? 'done' : 'pending',
+        }))
+      );
+      idx += 1;
+      if (idx >= stageProgress.length) {
+        clearInterval(interval);
+      }
+    }, 450);
+
+    return () => clearInterval(interval);
+  }, [bookingId]);
+
   const upsellOffers = useMemo(
-    () => buildUpsellOffers(bookingDetails, behaviorCategory),
-    [bookingDetails, behaviorCategory],
+    () => buildUpsellOffers(bookingDetails, behaviorCategory, intake),
+    [bookingDetails, behaviorCategory, intake],
   );
 
   const handleUpsell = async (offer: any) => {
@@ -180,6 +227,14 @@ export default function CheckInPage() {
             <p className="muted">Confirm your details, accept terms, and head straight to your car.</p>
           </div>
           <div className="pill">Booking {bookingId}</div>
+        </div>
+
+        <div className="stage-progress" aria-label="Pickup stages">
+          {stageProgress.map((stage) => (
+            <span key={stage.label} className={`stage-pill ${stage.status}`}>
+              {stage.label}
+            </span>
+          ))}
         </div>
 
         {loading && <div className="skeleton">Loading booking…</div>}

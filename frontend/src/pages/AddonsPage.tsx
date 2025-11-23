@@ -8,6 +8,7 @@ import {
   trackStepTime,
 } from '../analytics/behaviorTracker';
 import { DEFAULT_ADDONS } from '../data/staticOptions';
+import { normalizePrice } from '../utils/pricing';
 import './AddonsPage.css';
 
 type BehaviorContext = {
@@ -166,11 +167,18 @@ export default function AddonsPage() {
   };
 
   const selectedTotal = useMemo(() => {
-    return (selectedAddons || []).reduce((sum, addon) => {
-      const amount =
-        addon.pricing?.total?.amount || addon.pricing?.displayPrice?.amount || addon.price?.amount || 0;
-      return sum + (amount || 0);
-    }, 0);
+    const normalized = (selectedAddons || []).map((addon) =>
+      normalizePrice(addon.pricing?.total || addon.pricing || addon.price)
+    );
+    const baseAmount = normalized.reduce((sum, price) => sum + (price.base?.amount || 0), 0);
+    const discountedAmount = normalized.reduce(
+      (sum, price) => sum + (price.discounted?.amount || price.base?.amount || 0),
+      0,
+    );
+    return {
+      baseAmount,
+      discountedAmount,
+    };
   }, [selectedAddons]);
 
   const handleSave = async () => {
@@ -282,20 +290,29 @@ export default function AddonsPage() {
           <p className="muted small">{selectedProtection?.name || 'Protection pending'}</p>
         </div>
 
-        <div className="summary-box">
-          <p className="label">Selected add-ons</p>
-          {(selectedAddons || []).map((addon) => (
-            <div key={addon.id} className="summary-row">
-              <span>{addon.name}</span>
-              <span>{formatMoney(addon.pricing?.total || addon.price)}</span>
+          <div className="summary-box">
+            <p className="label">Selected add-ons</p>
+            {(selectedAddons || []).map((addon) => (
+              <div key={addon.id} className="summary-row">
+                <span>{addon.name}</span>
+                <span>{formatMoney(addon.pricing?.total || addon.price)}</span>
+              </div>
+            ))}
+            {(!selectedAddons || selectedAddons.length === 0) && <p className="muted">No add-ons yet.</p>}
+            <div className="summary-row total">
+              <span>Total add-ons</span>
+              <span className="price-stack">
+                <span className={selectedTotal.discountedAmount < selectedTotal.baseAmount ? 'line-through muted' : ''}>
+                  {formatMoney({ amount: selectedTotal.baseAmount, currency })}
+                </span>
+                {selectedTotal.discountedAmount < selectedTotal.baseAmount && (
+                  <strong className="special-price">
+                    {formatMoney({ amount: selectedTotal.discountedAmount, currency })}
+                  </strong>
+                )}
+              </span>
             </div>
-          ))}
-          {(!selectedAddons || selectedAddons.length === 0) && <p className="muted">No add-ons yet.</p>}
-          <div className="summary-row total">
-            <span>Total add-ons</span>
-            <span>{formatMoney({ amount: selectedTotal, currency })}</span>
           </div>
-        </div>
 
         <div className="actions">
           <button
@@ -328,6 +345,14 @@ function AddonCard({
   bookingId: string;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const normalizedPrice = useMemo(
+    () => normalizePrice(addon.pricing?.total || addon.pricing || addon.price),
+    [addon],
+  );
+  const showDiscount =
+    normalizedPrice.discounted &&
+    normalizedPrice.base &&
+    normalizedPrice.discounted.amount < normalizedPrice.base.amount;
   return (
     <div className={`addon-card ${selected ? 'selected' : ''}`}>
       <div className="card-header">
@@ -360,7 +385,17 @@ function AddonCard({
         </div>
         <div className="price-block">
           {recommended && <span className="badge">Recommended</span>}
-          <strong>{formatMoney(addon.pricing?.total || addon.price || addon.pricing?.displayPrice)}</strong>
+          <div className="price-stack">
+            <span className={showDiscount ? 'line-through muted' : ''}>
+              {formatMoney(normalizedPrice.base || addon.pricing?.total || addon.price || addon.pricing?.displayPrice)}
+            </span>
+            {showDiscount && (
+              <span className="special-price">
+                {formatMoney(normalizedPrice.discounted)}
+                <small className="muted"> pickup</small>
+              </span>
+            )}
+          </div>
           {addon.pricing?.discountPercentage ? (
             <span className="discount">-{addon.pricing.discountPercentage}%</span>
           ) : null}
