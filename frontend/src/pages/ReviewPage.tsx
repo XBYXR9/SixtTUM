@@ -161,6 +161,13 @@ export default function ReviewPage() {
           <span>{formatMoney(totals.total)}</span>
         </div>
 
+        {totals.discountedTotal && totals.discountedTotal.amount < (totals.total?.amount || 0) && (
+          <div className="summary-row">
+            <span>Pickup discounted total</span>
+            <span className="highlighted-price">{formatMoney(totals.discountedTotal)}</span>
+          </div>
+        )}
+
         <div className="actions">
           <button type="button" className="ghost" onClick={() => navigate('/addons')}>
             Back to add-ons

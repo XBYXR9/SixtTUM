@@ -63,6 +63,27 @@
   border-radius: 12px;
 }
 
+.stage-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.stage-pill {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--sixt-border);
+  color: var(--sixt-muted);
+}
+
+.stage-pill.done {
+  background: linear-gradient(135deg, #ff8a3d, #ff5f00);
+  color: #0b0b0b;
+  border: none;
+  box-shadow: 0 10px 24px rgba(255, 95, 0, 0.35);
+}
+
 .price-highlight {
   display: flex;
   gap: 12px;

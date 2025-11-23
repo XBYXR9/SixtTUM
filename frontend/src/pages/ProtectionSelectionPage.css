@@ -117,11 +117,24 @@
 .price {
   font-size: 1.2rem;
   font-weight: 800;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
 }
 
 .deductible {
   color: var(--sixt-muted);
   font-size: 0.9rem;
+}
+
+.line-through {
+  text-decoration: line-through;
+}
+
+.special-price {
+  color: var(--sixt-orange);
+  font-weight: 800;
 }
 
 .perks {

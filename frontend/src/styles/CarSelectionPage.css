@@ -93,6 +93,13 @@
   font-size: 0.85rem;
 }
 
+.recommendation-chip.prominent {
+  background: linear-gradient(135deg, #ff8a3d, #ff5f00);
+  color: #0b0b0b;
+  border: none;
+  box-shadow: 0 12px 30px rgba(255, 95, 0, 0.35);
+}
+
 .car-title {
   margin: 0;
 }

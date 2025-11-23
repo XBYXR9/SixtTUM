@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useBooking } from '../context/BookingContext';
+import { formatMoney, normalizePrice } from '../utils/pricing';
 import '../components/CarDetail.css';
 
 function vehicleName(vehicle: any) {
@@ -22,7 +23,7 @@ export default function CarDetailPage() {
   const { carId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { vehiclesOrdered, selectedVehicle, setSelectedVehicle, bookingId } = useBooking();
+  const { vehiclesOrdered, selectedVehicle, setSelectedVehicle, bookingId, intake, recommendationResult } = useBooking();
 
   const vehicleFromState = (location.state as { vehicle?: any })?.vehicle;
   const currentVehicle = useMemo(() => {
@@ -57,34 +58,95 @@ export default function CarDetailPage() {
     );
   }
 
-  return (
-    <div className="stage-card">
-      <div className="stage-header">
-        <div>
-          <p className="eyebrow">Step 4 · Car details</p>
-          <h2>{vehicleName(currentVehicle)}</h2>
-          <p className="muted">
-            Confirm this ride or switch to another nearby option. We will keep booking {bookingId || 'details'} in sync.
-          </p>
-        </div>
-        <div className="pill">Selected</div>
-      </div>
+  const price = normalizePrice(currentVehicle?.pricing || currentVehicle?.price);
+  const hasPickupDeal = Boolean(
+    price.discounted && price.base && price.discounted.amount < price.base.amount,
+  );
 
-      <div className="detail-body">
-        <div className="detail-main">
-          {currentVehicle?.image && (
+  const stats = useMemo(
+    () => [
+      { label: 'Seats', value: currentVehicle?.seats || currentVehicle?.passengerCapacity || '—' },
+      { label: 'Luggage', value: currentVehicle?.luggage || currentVehicle?.luggageCapacity || currentVehicle?.bagsCount || '—' },
+      { label: 'Transmission', value: currentVehicle?.transmission || currentVehicle?.transmissionType || 'Auto' },
+      { label: 'Fuel', value: currentVehicle?.fuelType || currentVehicle?.fuel || '—' },
+      { label: 'Category', value: currentVehicle?.category || currentVehicle?.class || 'SIXT fleet' },
+      { label: 'Match score', value: currentVehicle?.matchScore ? `${Math.round(currentVehicle.matchScore)} pts` : 'Personalized' },
+    ],
+    [currentVehicle],
+  );
+
+  const isTopRecommendation =
+    (recommendationResult?.recommendedVehicleId &&
+      `${recommendationResult.recommendedVehicleId}` === `${currentVehicle?.id}`) ||
+    similarOptions.length === 0;
+
+  return (
+    <div className="car-detail-page">
+      <section className="car-hero">
+        <div className="hero-copy">
+          <p className="eyebrow">Step 4 · Car details</p>
+          <div className="title-row">
+            <h1>{vehicleName(currentVehicle)}</h1>
+            {isTopRecommendation && <span className="hero-badge">Recommended for you</span>}
+          </div>
+          <p className="muted">
+            Tuned to {intake?.group?.totalPassengers || 'your'} passenger party with{' '}
+            {intake?.luggage?.largeSuitcases ? `${intake.luggage.largeSuitcases} suitcases` : 'roomy storage'} and{' '}
+            {intake?.preferences?.budgetLevel ? ` ${intake.preferences.budgetLevel} budget preferences.` : ' balanced comfort.'}
+          </p>
+
+          <div className="price-callout">
+            <div className="price-stack">
+              <span className={hasPickupDeal ? 'muted line-through' : ''}>
+                {formatMoney(price.base ? { ...price.base, suffix: price.base?.suffix || '/day' } : null)}
+              </span>
+              {hasPickupDeal && price.discounted && (
+                <>
+                  <span className="accent-price">{formatMoney({ ...price.discounted, suffix: '/day' })}</span>
+                  <small className="muted">Potential discounted pickup rate</small>
+                </>
+              )}
+            </div>
+            {price.discountPercentage ? (
+              <span className="pill subtle">-{price.discountPercentage}% pickup bonus</span>
+            ) : null}
+          </div>
+
+          <div className="hero-actions">
+            <button type="button" className="ghost" onClick={() => navigate('/cars')}>
+              Back to cars
+            </button>
+            <button type="button" className="primary" onClick={() => handleContinue(currentVehicle)}>
+              Continue with this car
+            </button>
+          </div>
+        </div>
+        <div className="hero-visual">
+          <div className="glow" />
+          {currentVehicle?.image ? (
             <img src={currentVehicle.image} alt={vehicleName(currentVehicle)} />
+          ) : (
+            <div className="image-fallback">SIXT</div>
           )}
-          <p className="muted">{vehicleMeta(currentVehicle) || 'SIXT fleet vehicle'}</p>
-          {currentVehicle?.description && <p>{currentVehicle.description}</p>}
+          <div className="meta-chip">{vehicleMeta(currentVehicle) || 'SIXT fleet vehicle'}</div>
         </div>
-        <div className="detail-actions">
-          <button type="button" onClick={() => navigate('/')}>Back</button>
-          <button type="button" onClick={() => handleContinue(currentVehicle)}>
-            Continue with this car
-          </button>
-        </div>
-      </div>
+      </section>
+
+      <section className="stats-grid">
+        {stats.map((stat) => (
+          <div key={stat.label} className="stat-card">
+            <p className="label">{stat.label}</p>
+            <p className="value">{stat.value}</p>
+          </div>
+        ))}
+      </section>
+
+      {currentVehicle?.description && (
+        <section className="detail-panel">
+          <h3>What makes this special</h3>
+          <p className="muted">{currentVehicle.description}</p>
+        </section>
+      )}
 
       {similarOptions.length > 0 && (
         <div className="alt-list">

@@ -4,6 +4,7 @@ import { useBooking } from '../context/BookingContext';
 import { postProtectionExplanation, postReservationSelections } from '../api/backendApi.js';
 import { trackProtectionComparison, trackQuickContinue, trackStepTime } from '../analytics/behaviorTracker';
 import { DEFAULT_PROTECTIONS, type ProtectionOption } from '../data/staticOptions';
+import { formatMoney, normalizePrice } from '../utils/pricing';
 import './ProtectionSelectionPage.css';
 
 function protectionId(option: any, fallbackIndex: number) {
@@ -23,27 +24,36 @@ export default function ProtectionSelectionPage() {
 
   const normalizedProtections: ProtectionOption[] = useMemo(() => {
     if (protectionsOrdered && protectionsOrdered.length > 0) {
-      return protectionsOrdered.map((option, idx) => ({
-        id: `${protectionId(option, idx)}`,
-        name: option?.name || option?.title || `Protection ${idx + 1}`,
-        tag: option?.tag || option?.packageType || 'Coverage',
-        pricePerDay:
-          option?.price?.displayPrice?.amount || option?.pricePerDay || option?.price || 0,
-        currency: option?.price?.displayPrice?.currency || option?.currency || 'USD',
-        deductible:
-          option?.deductibleAmount?.label || option?.deductibleAmount?.value || option?.deductible ||
-          option?.deductibleText || 'See details',
-        ratingStars: option?.ratingStars || option?.rating || 3,
-        description: option?.description,
-        perks:
-          option?.includes?.map((p: any) => p.title || p.description) ||
-          option?.coverageItems ||
-          ['Collision & theft cover', 'Roadside support', 'Interior protection'],
-        discountLabel: option?.price?.discountPercentage
-          ? `Save ${option.price.discountPercentage}%`
-          : option?.discountLabel,
-        bestFor: option?.bestFor,
-      }));
+      return protectionsOrdered.map((option, idx) => {
+        const pricing = normalizePrice(option?.price || option?.pricing);
+        const discountedPrice =
+          pricing.discounted && pricing.base && pricing.discounted.amount !== pricing.base.amount
+            ? pricing.discounted
+            : null;
+
+        return {
+          id: `${protectionId(option, idx)}`,
+          name: option?.name || option?.title || `Protection ${idx + 1}`,
+          tag: option?.tag || option?.packageType || 'Coverage',
+          pricePerDay: pricing.base?.amount || 0,
+          currency: pricing.base?.currency || 'USD',
+          listPrice: pricing.base,
+          discountedPrice,
+          deductible:
+            option?.deductibleAmount?.label || option?.deductibleAmount?.value || option?.deductible ||
+            option?.deductibleText || 'See details',
+          ratingStars: option?.ratingStars || option?.rating || 3,
+          description: option?.description,
+          perks:
+            option?.includes?.map((p: any) => p.title || p.description) ||
+            option?.coverageItems ||
+            ['Collision & theft cover', 'Roadside support', 'Interior protection'],
+          discountLabel: option?.price?.discountPercentage
+            ? `Pickup special: save ${option.price.discountPercentage}%`
+            : option?.discountLabel,
+          bestFor: option?.bestFor,
+        };
+      });
     }
 
     return DEFAULT_PROTECTIONS;
@@ -200,7 +210,17 @@ export default function ProtectionSelectionPage() {
                   <div className="price-col">
                     {isRecommended && <span className="badge">Recommended</span>}
                     {option.discountLabel && <span className="discount">{option.discountLabel}</span>}
-                    <div className="price">${option.pricePerDay.toFixed(2)} / day</div>
+                    <div className="price">
+                      <span className={option.discountedPrice ? 'muted line-through' : ''}>
+                        {formatMoney(option.listPrice || { amount: option.pricePerDay, currency: option.currency, suffix: '/day' })}
+                      </span>
+                      {option.discountedPrice && (
+                        <span className="special-price">
+                          {formatMoney({ ...option.discountedPrice, suffix: '/day' })}
+                          <small className="muted"> potential pickup rate</small>
+                        </span>
+                      )}
+                    </div>
                     <div className="deductible">Deductible: {option.deductible}</div>
                   </div>
                 </div>
