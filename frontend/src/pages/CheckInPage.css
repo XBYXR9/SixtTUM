@@ -1,0 +1,58 @@
+.checkin-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 20px;
+}
+
+.checkin-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.05);
+}
+
+.checkin-summary {
+  background: #0b1320;
+  color: #fff;
+  padding: 16px;
+  border-radius: 12px;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.18);
+  position: sticky;
+  top: 18px;
+}
+
+.checkin-summary .summary-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.checkin-summary .summary-row.total {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 8px;
+  font-weight: 700;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 8px 0;
+}
+
+.form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qr-placeholder {
+  background: #0b1320;
+  color: #fff;
+  border-radius: 8px;
+  padding: 24px;
+  text-align: center;
+  font-weight: 800;
+  letter-spacing: 1px;
+}

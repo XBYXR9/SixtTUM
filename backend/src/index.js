@@ -16,6 +16,8 @@ import {
   assignVehicle,
   assignProtection,
   completeBooking,
+  assignAddons,
+  confirmBooking,
 } from './clients/sixtClient.js';
 import { buildRecommendations } from './services/recommendationService.js';
 import { chatIntake, generateProtectionHint } from './services/geminiService.js';
@@ -145,6 +147,18 @@ app.get('/api/booking/:bookingId/addons', async (req, res) => {
   }
 });
 
+app.post('/api/booking/:bookingId/addons', async (req, res) => {
+  const { bookingId } = req.params;
+  const { addonIds = [], addons = [] } = req.body || {};
+  try {
+    const ids = addonIds.length ? addonIds : addons.map((addon) => addon.id || addon.addonId);
+    const data = await assignAddons(bookingId, ids);
+    res.json(data || { success: true });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 app.post('/api/booking/:bookingId/vehicles/:vehicleId', async (req, res) => {
   const { bookingId, vehicleId } = req.params;
   try {
@@ -168,6 +182,15 @@ app.post('/api/booking/:bookingId/protections/:packageId', async (req, res) => {
 app.post('/api/booking/:bookingId/complete', async (req, res) => {
   try {
     const data = await completeBooking(req.params.bookingId);
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/booking/:bookingId/confirm', async (req, res) => {
+  try {
+    const data = await confirmBooking(req.params.bookingId);
     res.json(data);
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
@@ -224,6 +247,29 @@ app.post('/api/sixt/blink', async (req, res) => {
   try {
     const data = await blinkCar();
     res.json({ success: true, data });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/booking/:bookingId/upsell', async (req, res) => {
+  const { bookingId } = req.params;
+  const { offer } = req.body || {};
+  try {
+    const baseBooking = await getBooking(bookingId);
+    const updatedTotal = (baseBooking?.pricing?.totalPrice?.amount || 0) + (offer?.deltaAmount || 0);
+    const response = {
+      ...baseBooking,
+      appliedOffer: offer,
+      pricing: {
+        ...(baseBooking?.pricing || {}),
+        totalPrice: {
+          ...(baseBooking?.pricing?.totalPrice || {}),
+          amount: updatedTotal,
+        },
+      },
+    };
+    res.json(response);
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }

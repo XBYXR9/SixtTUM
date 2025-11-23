@@ -58,6 +58,14 @@ export async function getAvailableAddons(bookingId) {
   return res.data;
 }
 
+export async function assignAddons(bookingId, addonIds = []) {
+  const payload = Array.isArray(addonIds)
+    ? { addons: addonIds.map((id) => ({ id })) }
+    : { addons: [] };
+  const res = await client.post(`/api/booking/${bookingId}/addons`, payload);
+  return res.data;
+}
+
 export async function assignVehicle(bookingId, vehicleId) {
   const res = await client.post(`/api/booking/${bookingId}/vehicles/${vehicleId}`);
   return res.data;
@@ -70,6 +78,11 @@ export async function assignProtection(bookingId, packageId) {
 
 export async function completeBooking(bookingId) {
   const res = await client.post(`/api/booking/${bookingId}/complete`);
+  return res.data;
+}
+
+export async function confirmBooking(bookingId) {
+  const res = await client.post(`/api/booking/${bookingId}/confirm`);
   return res.data;
 }
 
