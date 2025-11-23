@@ -7,6 +7,7 @@ import {
   trackQuickContinue,
   trackStepTime,
 } from '../analytics/behaviorTracker';
+import { DEFAULT_ADDONS } from '../data/staticOptions';
 import './AddonsPage.css';
 
 type BehaviorContext = {
@@ -92,6 +93,7 @@ export default function AddonsPage() {
         }
       } catch (err: any) {
         setError(err?.message || 'Unable to load add-ons');
+        setAddonsResponse({ addons: DEFAULT_ADDONS });
       } finally {
         setLoading(false);
       }
@@ -106,17 +108,44 @@ export default function AddonsPage() {
     };
   }, [bookingId, setSelectedAddons]);
 
-  const groupedAddons = useMemo(() => groupAddons(addonsResponse?.addons || []), [addonsResponse]);
+  const availableAddons = useMemo(() => {
+    const merged = new Map<string, Addon>();
+
+    DEFAULT_ADDONS.forEach((addon) => merged.set(addon.id, addon));
+    (addonsResponse?.addons || []).forEach((addon) => {
+      const fallback = merged.get(addon.id);
+      merged.set(addon.id, {
+        ...fallback,
+        ...addon,
+        pricing: addon.pricing || fallback?.pricing,
+        category: addon.category || fallback?.category,
+        description: addon.description || fallback?.description,
+      } as Addon);
+    });
+
+    return Array.from(merged.values());
+  }, [addonsResponse]);
+
+  const currency = useMemo(() => {
+    return (
+      selectedAddons?.[0]?.pricing?.total?.currency ||
+      addonsResponse?.currency ||
+      availableAddons?.[0]?.pricing?.total?.currency ||
+      'USD'
+    );
+  }, [addonsResponse, availableAddons, selectedAddons]);
+
+  const groupedAddons = useMemo(() => groupAddons(availableAddons), [availableAddons]);
 
   const recommendedAddons = useMemo(() => {
-    const addons = addonsResponse?.addons || [];
+    const addons = availableAddons || [];
     const scored = addons
       .map((addon) => ({ addon, score: scoreAddon(addon, { intake, vehicle: selectedVehicle, behavior }) }))
       .sort((a, b) => b.score - a.score)
       .slice(0, 5)
       .map((entry) => entry.addon);
     return scored;
-  }, [addonsResponse, intake, selectedVehicle, behavior]);
+  }, [availableAddons, intake, selectedVehicle, behavior]);
 
   const isSelected = (addon: Addon) => selectedAddons?.some((a) => a.id === addon.id);
 
@@ -235,6 +264,7 @@ export default function AddonsPage() {
                   key={addon.id}
                   addon={addon}
                   bookingId={bookingId}
+                  recommended={recommendedAddons.some((a) => a.id === addon.id)}
                   onToggle={() => toggleAddon(addon)}
                   selected={isSelected(addon)}
                 />
@@ -263,7 +293,7 @@ export default function AddonsPage() {
           {(!selectedAddons || selectedAddons.length === 0) && <p className="muted">No add-ons yet.</p>}
           <div className="summary-row total">
             <span>Total add-ons</span>
-            <span>{selectedTotal.toFixed(2)} EUR</span>
+            <span>{formatMoney({ amount: selectedTotal, currency })}</span>
           </div>
         </div>
 
