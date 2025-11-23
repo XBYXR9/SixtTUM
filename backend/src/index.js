@@ -19,6 +19,12 @@ import {
   assignAddons,
   confirmBooking,
 } from './clients/sixtClient.js';
+import {
+  getAddonSelection,
+  recordCompletedBooking,
+  storeAddonSelection,
+  listCompletedBookings,
+} from './services/bookingStateStore.js';
 import { buildRecommendations } from './services/recommendationService.js';
 import { chatIntake, generateProtectionHint } from './services/geminiService.js';
 import { confirmSelection } from './services/bookingService.js';
@@ -141,6 +147,13 @@ app.get('/api/booking/:bookingId/protections', async (req, res) => {
 app.get('/api/booking/:bookingId/addons', async (req, res) => {
   try {
     const addons = await getAvailableAddons(req.params.bookingId);
+    const selected = getAddonSelection(req.params.bookingId);
+    if (Array.isArray(addons?.addons) && selected?.length) {
+      addons.addons = addons.addons.map((addon) => ({
+        ...addon,
+        isSelected: selected.includes(addon.id),
+      }));
+    }
     res.json(addons);
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
@@ -153,7 +166,8 @@ app.post('/api/booking/:bookingId/addons', async (req, res) => {
   try {
     const ids = addonIds.length ? addonIds : addons.map((addon) => addon.id || addon.addonId);
     const data = await assignAddons(bookingId, ids);
-    res.json(data || { success: true });
+    storeAddonSelection(bookingId, ids);
+    res.json(data || { success: true, selectedAddonIds: ids });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -180,8 +194,19 @@ app.post('/api/booking/:bookingId/protections/:packageId', async (req, res) => {
 });
 
 app.post('/api/booking/:bookingId/complete', async (req, res) => {
+  const { bookingId } = req.params;
   try {
-    const data = await completeBooking(req.params.bookingId);
+    const data = await completeBooking(bookingId);
+
+    // Try to enrich the stored record with booking details for dashboard display
+    let bookingDetails = null;
+    try {
+      bookingDetails = await getBooking(bookingId);
+    } catch (fetchError) {
+      console.warn('Unable to fetch booking details for completion record', fetchError.message);
+    }
+
+    recordCompletedBooking({ bookingId, bookingDetails });
     res.json(data);
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
@@ -192,6 +217,16 @@ app.post('/api/booking/:bookingId/confirm', async (req, res) => {
   try {
     const data = await confirmBooking(req.params.bookingId);
     res.json(data);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.get('/api/bookings', async (req, res) => {
+  const { status } = req.query;
+  try {
+    const bookings = listCompletedBookings(status);
+    res.json({ bookings });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }

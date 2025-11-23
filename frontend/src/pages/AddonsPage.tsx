@@ -90,7 +90,7 @@ export default function AddonsPage() {
       }
     }
     load();
-  }, [bookingId]);
+  }, [bookingId, setSelectedAddons]);
 
   const groupedAddons = useMemo(() => groupAddons(addonsResponse?.addons || []), [addonsResponse]);
 
@@ -137,7 +137,7 @@ export default function AddonsPage() {
         bookingId,
         (selectedAddons || []).map((addon) => addon.id)
       );
-      navigate(`/review`);
+      navigate(`/booking/${bookingId}/payment`);
     } catch (err: any) {
       setError(err?.message || 'Unable to save add-ons');
     } finally {
@@ -158,7 +158,7 @@ export default function AddonsPage() {
       <div className="addons-main">
         <div className="stage-header">
           <div>
-            <p className="eyebrow">Step 6 · Add-ons</p>
+            <p className="eyebrow">Step 3 · Add-ons</p>
             <h2>Make your trip smoother</h2>
             <p className="muted">Choose extras tailored to your route, passengers, and driving style.</p>
           </div>
@@ -228,7 +228,11 @@ export default function AddonsPage() {
         </div>
 
         <div className="actions">
-          <button type="button" className="ghost" onClick={() => navigate('/protection')}>
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => navigate(`/booking/${bookingId}/protections`)}
+          >
             Back to protection
           </button>
           <button type="button" onClick={handleSave} disabled={saving || loading}>

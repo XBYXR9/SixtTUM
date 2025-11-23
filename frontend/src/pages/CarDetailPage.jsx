@@ -1,12 +1,15 @@
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { assignVehicle } from '../api/booking';
 import { useBooking } from '../context/BookingContext.tsx';
 import './CarDetailPage.css';
 
 export default function CarDetailPage() {
-  const { vehicleId } = useParams();
+  const params = useParams();
+  const { vehicleId, bookingId: routeBookingId } = params;
   const navigate = useNavigate();
   const location = useLocation();
-  const { vehiclesOrdered, selectedVehicle, setSelectedVehicle, recommendationResult } = useBooking();
+  const { bookingId, vehiclesOrdered, selectedVehicle, setSelectedVehicle, recommendationResult } = useBooking();
+  const bookingIdFromParams = routeBookingId || bookingId;
 
   const vehicles = vehiclesOrdered?.length ? vehiclesOrdered : recommendationResult?.vehiclesOrdered || [];
   const vehicleFromState = location.state?.vehicle;
@@ -18,16 +21,23 @@ export default function CarDetailPage() {
       <div className="card">
         <h2>No car selected</h2>
         <p className="muted">Return to the car list to choose a vehicle.</p>
-        <button type="button" onClick={() => navigate('/cars')}>
+        <button type="button" onClick={() => navigate(`/booking/${bookingIdFromParams}/vehicles`)}>
           Back to cars
         </button>
       </div>
     );
   }
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     setSelectedVehicle(vehicle);
-    navigate('/protection');
+    if (bookingIdFromParams && vehicle?.id) {
+      try {
+        await assignVehicle(bookingIdFromParams, `${vehicle.id}`);
+      } catch (error) {
+        console.error('Failed to assign vehicle', error);
+      }
+    }
+    navigate(`/booking/${bookingIdFromParams}/protections`);
   };
 
   return (
@@ -53,7 +63,11 @@ export default function CarDetailPage() {
         </div>
       </div>
       <div className="detail-actions">
-        <button type="button" className="ghost" onClick={() => navigate('/cars')}>
+        <button
+          type="button"
+          className="ghost"
+          onClick={() => navigate(`/booking/${bookingIdFromParams}/vehicles`)}
+        >
           Back to list
         </button>
         <button type="button" onClick={handleConfirm}>
