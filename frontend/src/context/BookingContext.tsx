@@ -18,13 +18,16 @@ interface BookingContextValue {
   addonsSuggested: any[];
   selectedVehicle: any;
   selectedProtection: any;
+  selectedAddons: any[];
   aiHint: string | null;
   smartGuardTips: string | null;
   completedBooking: any;
+  confirmationNumber?: string | null;
   setIntake: (intake: any) => void;
   setRecommendationResult: (result: RecommendationResult | null) => void;
   setSelectedVehicle: (vehicle: any) => void;
   setSelectedProtection: (protection: any) => void;
+  setSelectedAddons: (addons: any[]) => void;
   setSmartGuardTips: (text: string | null) => void;
   setCompletedBooking: (booking: any) => void;
   resetBooking: () => void;
@@ -41,9 +44,11 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
   const [addonsSuggested, setAddonsSuggested] = useState<any[]>([]);
   const [selectedVehicle, setSelectedVehicle] = useState<any>(null);
   const [selectedProtection, setSelectedProtection] = useState<any>(null);
+  const [selectedAddons, setSelectedAddons] = useState<any[]>([]);
   const [aiHint, setAiHint] = useState<string | null>(null);
   const [smartGuardTips, setSmartGuardTips] = useState<string | null>(null);
   const [completedBooking, setCompletedBooking] = useState<any>(null);
+  const [confirmationNumber, setConfirmationNumber] = useState<string | null>(null);
 
   const setRecommendationResult = (result: RecommendationResult | null) => {
     setRecommendationResultState(result);
@@ -63,9 +68,11 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     setAddonsSuggested([]);
     setSelectedVehicle(null);
     setSelectedProtection(null);
+    setSelectedAddons([]);
     setAiHint(null);
     setSmartGuardTips(null);
     setCompletedBooking(null);
+    setConfirmationNumber(null);
   }, []);
 
   const value = useMemo(
@@ -78,13 +85,16 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
       addonsSuggested,
       selectedVehicle,
       selectedProtection,
+      selectedAddons,
       aiHint,
       smartGuardTips,
       completedBooking,
+      confirmationNumber,
       setIntake,
       setRecommendationResult,
       setSelectedVehicle,
       setSelectedProtection,
+      setSelectedAddons,
       setSmartGuardTips,
       setCompletedBooking,
       resetBooking,
@@ -98,9 +108,11 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
       addonsSuggested,
       selectedVehicle,
       selectedProtection,
+      selectedAddons,
       aiHint,
       smartGuardTips,
       completedBooking,
+      confirmationNumber,
     ]
   );
 

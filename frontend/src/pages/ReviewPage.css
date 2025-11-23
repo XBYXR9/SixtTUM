@@ -1,0 +1,41 @@
+.review-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 20px;
+}
+
+.review-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.05);
+}
+
+.review-summary {
+  background: #0b1320;
+  color: #fff;
+  padding: 16px;
+  border-radius: 12px;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.18);
+  position: sticky;
+  top: 20px;
+}
+
+.review-summary .summary-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.review-summary .summary-row.total {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 8px;
+  font-weight: 700;
+}
+
+.review-summary .actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}

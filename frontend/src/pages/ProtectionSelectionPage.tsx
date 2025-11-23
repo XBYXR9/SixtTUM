@@ -64,7 +64,7 @@ export default function ProtectionSelectionPage() {
         protection: selectedProtection,
         addons: addonsSuggested,
       });
-      navigate('/payment');
+      navigate('/addons');
     } catch (err: any) {
       setError(err?.message || 'Unable to confirm protection');
     } finally {
