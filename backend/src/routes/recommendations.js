@@ -20,13 +20,21 @@ function flattenVehicles(vehiclesRaw = []) {
   return [];
 }
 
+function flattenProtections(protectionsRaw = []) {
+  if (Array.isArray(protectionsRaw?.packages)) return protectionsRaw.packages;
+  if (Array.isArray(protectionsRaw?.protections)) return protectionsRaw.protections;
+  if (Array.isArray(protectionsRaw)) return protectionsRaw;
+  if (protectionsRaw && typeof protectionsRaw === 'object') return Object.values(protectionsRaw);
+  return [];
+}
+
 router.post('/recommendations', async (req, res) => {
   const formData = req.body?.formData || req.body;
   try {
     const { bookingId, vehiclesRaw, protectionsRaw, addonsRaw } = await fetchSixtDataForForm(formData);
 
     const vehiclesNormalized = flattenVehicles(vehiclesRaw).map(normalizeVehicle);
-    const protectionsNormalized = (protectionsRaw || []).map(normalizeProtection);
+    const protectionsNormalized = flattenProtections(protectionsRaw).map(normalizeProtection);
     const addonsNormalized = (addonsRaw?.addons || addonsRaw || []).map(normalizeAddon);
 
     let recommendedVehicleId = null;
