@@ -71,27 +71,49 @@ export async function getAddons(bookingId: string): Promise<AddonsResponse> {
   if (!bookingId) {
     throw new ApiError('Missing bookingId');
   }
-  const res = await fetch(`/api/booking/${bookingId}/addons`);
-  return handleResponse<AddonsResponse>(res);
+  try {
+    const res = await fetch(`/api/booking/${bookingId}/addons`);
+    return handleResponse<AddonsResponse>(res);
+  } catch (error: any) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    throw new ApiError(
+      'Unable to reach the add-ons service. Please ensure the backend server is running on port 3000.',
+      undefined,
+      error
+    );
+  }
 }
 
 export async function saveSelectedAddons(bookingId: string, selectedAddonIds: string[]): Promise<void> {
   if (!bookingId) {
     throw new ApiError('Missing bookingId');
   }
-  const res = await fetch(`/api/booking/${bookingId}/addons`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ addonIds: selectedAddonIds }),
-  });
+  try {
+    const res = await fetch(`/api/booking/${bookingId}/addons`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ addonIds: selectedAddonIds }),
+    });
 
-  if (!res.ok) {
-    let details: any;
-    try {
-      details = await res.json();
-    } catch (err) {
-      details = await res.text();
+    if (!res.ok) {
+      let details: any;
+      try {
+        details = await res.json();
+      } catch (err) {
+        details = await res.text();
+      }
+      throw new ApiError(details?.error || 'Unable to save add-ons', res.status, details);
     }
-    throw new ApiError(details?.error || 'Unable to save add-ons', res.status, details);
+  } catch (error: any) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    throw new ApiError(
+      'Unable to reach the add-ons service. Please ensure the backend server is running on port 3000.',
+      undefined,
+      error
+    );
   }
 }
