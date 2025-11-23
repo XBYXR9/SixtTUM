@@ -1,30 +1,37 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useBooking } from '../context/BookingContext';
 import { buildBookingTotals, describePrice, formatMoney } from '../utils/pricing';
+import { completeBooking } from '../api/booking';
 import './PaymentPage.css';
 
 export default function PaymentPage() {
   const navigate = useNavigate();
-  const { bookingId, completedBooking, selectedVehicle, selectedProtection } = useBooking();
+  const { bookingId: ctxBookingId, selectedVehicle, selectedProtection, setCompletedBooking } = useBooking();
+  const { bookingId: routeBookingId } = useParams();
+  const bookingId = routeBookingId || ctxBookingId || '';
   const [notice, setNotice] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (!completedBooking) {
-      setNotice('Please confirm your vehicle and protection to reach checkout.');
-    }
-  }, [completedBooking]);
-
-  const handlePlaceholderSubmit = (event) => {
+  const handleComplete = async (event) => {
     event.preventDefault();
-    if (!completedBooking) {
-      setNotice('Please confirm your vehicle and protection to reach checkout.');
+    if (!bookingId) {
+      setError('Missing booking. Please start again.');
       return;
     }
-    setNotice(
-      'This is a placeholder checkout. No payment will be processed—continue to confirm your booking.',
-    );
-    setTimeout(() => navigate('/summary'), 300);
+    setNotice('');
+    setError('');
+    setSubmitting(true);
+    try {
+      const result = await completeBooking(bookingId);
+      setCompletedBooking(result);
+      navigate('/dashboard');
+    } catch (err) {
+      setError(err?.message || 'Could not complete booking. Try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const vehicleName = selectedVehicle?.name || selectedVehicle?.model || selectedVehicle?.displayName || 'Your vehicle';
@@ -39,7 +46,7 @@ export default function PaymentPage() {
     <div className="stage-card payment-card">
       <div className="stage-header">
         <div>
-          <p className="eyebrow">Step 6 · Payment</p>
+          <p className="eyebrow">Step 4 · Payment</p>
           <h2>Checkout like on SIXT</h2>
           <p className="muted">
             We mirror the SIXT payment screen, but this flow is a safe placeholder. No cards are charged here.
@@ -51,7 +58,7 @@ export default function PaymentPage() {
       {notice && <div className="hint-box">{notice}</div>}
 
       <div className="payment-grid">
-        <form className="payment-form" onSubmit={handlePlaceholderSubmit}>
+        <form className="payment-form" onSubmit={handleComplete}>
           <div className="form-section">
             <div className="section-heading">
               <span className="label">Payment method</span>
@@ -63,20 +70,20 @@ export default function PaymentPage() {
             </div>
             <label className="field">
               <span>Cardholder name</span>
-              <input type="text" placeholder="Name as on card" autoComplete="cc-name" required />
+              <input type="text" placeholder="Name as on card" autoComplete="cc-name" />
             </label>
             <label className="field">
               <span>Card number</span>
-              <input type="text" placeholder="0000 0000 0000 0000" inputMode="numeric" autoComplete="cc-number" required />
+              <input type="text" placeholder="0000 0000 0000 0000" inputMode="numeric" autoComplete="cc-number" />
             </label>
             <div className="field-row">
               <label className="field">
                 <span>Expiry</span>
-                <input type="text" placeholder="MM / YY" inputMode="numeric" autoComplete="cc-exp" required />
+                <input type="text" placeholder="MM / YY" inputMode="numeric" autoComplete="cc-exp" />
               </label>
               <label className="field">
                 <span>CVC</span>
-                <input type="text" placeholder="•••" inputMode="numeric" autoComplete="cc-csc" required />
+                <input type="text" placeholder="•••" inputMode="numeric" autoComplete="cc-csc" />
               </label>
             </div>
           </div>
@@ -88,20 +95,20 @@ export default function PaymentPage() {
             </div>
             <label className="field">
               <span>Street</span>
-              <input type="text" placeholder="123 Sample Street" autoComplete="address-line1" required />
+              <input type="text" placeholder="123 Sample Street" autoComplete="address-line1" />
             </label>
             <label className="field">
               <span>City</span>
-              <input type="text" placeholder="Munich" autoComplete="address-level2" required />
+              <input type="text" placeholder="Munich" autoComplete="address-level2" />
             </label>
             <div className="field-row">
               <label className="field">
                 <span>Postal code</span>
-                <input type="text" placeholder="00000" autoComplete="postal-code" required />
+                <input type="text" placeholder="00000" autoComplete="postal-code" />
               </label>
               <label className="field">
                 <span>Country</span>
-                <input type="text" placeholder="Germany" autoComplete="country-name" required />
+                <input type="text" placeholder="Germany" autoComplete="country-name" />
               </label>
             </div>
             <label className="checkbox-field">
@@ -118,11 +125,20 @@ export default function PaymentPage() {
             </p>
           </div>
 
+          {error && <div className="hint-box error">{error}</div>}
+          {notice && <div className="hint-box">{notice}</div>}
+
           <div className="form-actions">
-            <button type="button" className="ghost" onClick={() => navigate('/protection')}>
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => navigate(`/booking/${bookingId}/addons`)}
+            >
               Back
             </button>
-            <button type="submit">Continue to confirmation</button>
+            <button type="submit" disabled={submitting}>
+              {submitting ? 'Completing…' : 'Continue'}
+            </button>
           </div>
         </form>
 

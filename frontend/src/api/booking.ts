@@ -53,6 +53,21 @@ export async function confirmBooking(bookingId: string): Promise<BookingDetails>
   return handle<BookingDetails>(res);
 }
 
+export async function assignVehicle(bookingId: string, vehicleId: string): Promise<BookingDetails> {
+  const res = await fetch(`/api/booking/${bookingId}/vehicles/${vehicleId}`, { method: 'POST' });
+  return handle<BookingDetails>(res);
+}
+
+export async function completeBooking(bookingId: string): Promise<BookingDetails> {
+  const res = await fetch(`/api/booking/${bookingId}/complete`, { method: 'POST' });
+  return handle<BookingDetails>(res);
+}
+
+export async function listCompletedBookings(): Promise<{ bookings: BookingDetails[] }> {
+  const res = await fetch('/api/bookings?status=completed');
+  return handle<{ bookings: BookingDetails[] }>(res);
+}
+
 export async function applyUpsell(bookingId: string, offer: any): Promise<BookingDetails> {
   const res = await fetch(`/api/booking/${bookingId}/upsell`, {
     method: 'POST',

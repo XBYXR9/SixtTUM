@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import '../styles/CarSelectionPage.css';
 
 type Vehicle = {
@@ -64,6 +65,8 @@ function resolveHistoryState(): CarSelectionState | null {
 }
 
 export default function CarSelectionPage(props: CarSelectionPageProps) {
+  const navigate = useNavigate();
+  const params = useParams();
   const historyState = useMemo(() => resolveHistoryState(), []);
   const storedState = useMemo(() => parseStoredState('car-selection-state'), []);
 
@@ -91,8 +94,8 @@ export default function CarSelectionPage(props: CarSelectionPageProps) {
   const aiHint = recommendationResult?.explanations?.[0];
 
   const handleSelectVehicle = (vehicle: Vehicle) => {
-    const targetPath = `/car/${vehicle?.id ?? vehicle?.model ?? vehicle?.name ?? 'selected'}`;
-    const bookingId = recommendationResult?.bookingId;
+    const bookingId = recommendationResult?.bookingId || params.bookingId || 'current';
+    const targetPath = `/booking/${bookingId}/vehicle/${vehicle?.id ?? vehicle?.model ?? vehicle?.name ?? 'selected'}`;
     const navigationState = { bookingId, vehicle, recommendationResult, intake };
 
     if (props.onSelectVehicle) {
@@ -100,10 +103,8 @@ export default function CarSelectionPage(props: CarSelectionPageProps) {
       return;
     }
 
-    if (typeof window !== 'undefined') {
-      sessionStorage.setItem('car-detail-state', JSON.stringify(navigationState));
-      window.location.href = targetPath;
-    }
+    sessionStorage.setItem('car-detail-state', JSON.stringify(navigationState));
+    navigate(targetPath, { state: { vehicle } });
   };
 
   if (!recommendationResult) {

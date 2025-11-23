@@ -140,7 +140,12 @@ export default function IntakeFormPage() {
       setSelectedVehicle(null);
       setSelectedProtection(null);
       setCompletedBooking(null);
-      navigate('/cars');
+      const targetBookingId = recommendationResult?.bookingId || recommendationResult?.booking?.id;
+      if (targetBookingId) {
+        navigate(`/booking/${targetBookingId}/vehicles`);
+      } else {
+        navigate('/cars');
+      }
     } catch (requestError) {
       setError(requestError.message || 'Something went wrong while submitting the form.');
     } finally {
