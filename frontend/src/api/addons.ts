@@ -86,10 +86,19 @@ export async function getAddons(bookingId: string): Promise<AddonsResponse> {
   }
 }
 
-export async function saveSelectedAddons(bookingId: string, selectedAddonIds: string[]): Promise<void> {
+export async function saveSelectedAddons(
+    bookingId: string,
+    selectedAddonIds: string[]
+): Promise<void> {
   if (!bookingId) {
     throw new ApiError('Missing bookingId');
   }
+
+  // If nothing selected, nothing to save → succeed silently
+  if (!selectedAddonIds || selectedAddonIds.length === 0) {
+    return;
+  }
+
   try {
     const res = await fetch(`/api/booking/${bookingId}/addons`, {
       method: 'POST',
@@ -111,9 +120,10 @@ export async function saveSelectedAddons(bookingId: string, selectedAddonIds: st
       throw error;
     }
     throw new ApiError(
-      'Unable to reach the add-ons service. Please ensure the backend server is running on port 3000.',
-      undefined,
-      error
+        'Unable to reach the add-ons service. Please ensure the backend server is running on port 3000.',
+        undefined,
+        error
     );
   }
 }
+

@@ -54,8 +54,78 @@ export async function getAvailableProtections(bookingId) {
 }
 
 export async function getAvailableAddons(bookingId) {
-  const res = await client.get(`/api/booking/${bookingId}/addons`);
-  return res.data;
+  if (!bookingId) {
+    throw new Error('Missing bookingId');
+  }
+
+  const url = `${SIXT_BASE_URL}/api/booking/${bookingId}/addons`;
+
+  const res = await fetch(url, {
+    headers: {
+      'x-api-key': SIXT_API_KEY,
+      'Content-Type': 'application/json',
+    },
+  });
+
+  const raw = await res.json();
+  if (!res.ok) {
+    throw Object.assign(new Error(raw?.error || `SIXT returned ${res.status}`), {
+      status: res.status,
+      details: raw,
+    });
+  }
+
+  // raw.addons is the array you pasted
+  const flattenedAddons = [];
+  const categories = [];
+
+  for (const group of raw.addons || []) {
+    const categoryId = String(group.id);
+    const categoryName = group.name || 'Extras';
+
+    categories.push({
+      id: categoryId,
+      name: categoryName,
+      description: undefined,
+    });
+
+    for (const option of group.options || []) {
+      const detail = option.chargeDetail || {};
+      const info = option.additionalInfo || {};
+      const price = info.price || {};
+      const display = price.displayPrice || {};
+
+      flattenedAddons.push({
+        id: String(detail.id),                // e.g. "T4", "AD", "BS"
+        name: detail.title || 'Addon',       // e.g. "General Toll Service"
+        description: detail.description || '',
+        category: {
+          id: categoryId,
+          name: categoryName,
+        },
+        tags: detail.tags || [],
+        pricing: {
+          displayPrice: {
+            currency: display.currency || 'USD',
+            amount: display.amount ?? 0,
+            display: `${display.amount ?? 0} ${display.currency || ''} ${display.suffix || ''}`.trim(),
+          },
+          discountPercentage: price.discountPercentage ?? 0,
+        },
+        price: {
+          currency: display.currency || 'USD',
+          amount: display.amount ?? 0,
+          display: `${display.amount ?? 0} ${display.currency || ''} ${display.suffix || ''}`.trim(),
+        },
+      });
+    }
+  }
+
+  return {
+    addons: flattenedAddons,
+    categories,
+    currency: flattenedAddons[0]?.price?.currency || 'USD',
+  };
 }
 
 export async function assignAddons(bookingId, addonIds = []) {

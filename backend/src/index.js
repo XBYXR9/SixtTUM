@@ -200,18 +200,63 @@ app.post('/api/booking/:bookingId/behavior-category', async (req, res) => {
   }
 });
 
-app.post('/api/booking/:bookingId/addons', async (req, res) => {
-  const { bookingId } = req.params;
-  const { addonIds = [], addons = [] } = req.body || {};
+// GET /api/booking/:bookingId/addons
+app.get('/api/booking/:bookingId/addons', async (req, res) => {
+  const bookingId = req.params.bookingId;
+
   try {
-    const ids = addonIds.length ? addonIds : addons.map((addon) => addon.id || addon.addonId);
-    const data = await assignAddons(bookingId, ids);
-    storeAddonSelection(bookingId, ids);
-    res.json(data || { success: true, selectedAddonIds: ids });
+    const addonsResponse = await getAvailableAddons(bookingId);
+    const selected = getAddonSelection(bookingId);
+
+    if (Array.isArray(addonsResponse.addons) && selected.length) {
+      addonsResponse.addons = addonsResponse.addons.map((addon) => ({
+        ...addon,
+        isSelected: selected.includes(String(addon.id)),
+      }));
+    }
+
+    res.json(addonsResponse);
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    console.error('Error loading addons:', error);
+    const status = error.status || 500;
+    res
+        .status(status)
+        .json({ error: error.message || 'Failed to load addons' });
   }
 });
+
+// STEP B: POST /api/booking/:bookingId/addons
+app.post('/api/booking/:bookingId/addons', (req, res) => {
+  const bookingId = req.params.bookingId;
+  const { addonIds } = req.body || {};
+
+  if (!bookingId) {
+    return res.status(400).json({ error: 'Missing bookingId' });
+  }
+
+  // If addonIds is undefined: treat as "clear selection" and succeed
+  if (addonIds === undefined) {
+    storeAddonSelection(bookingId, []);
+    return res.status(204).end();
+  }
+
+  if (!Array.isArray(addonIds)) {
+    return res
+        .status(400)
+        .json({ error: 'addonIds must be an array' });
+  }
+
+  try {
+    storeAddonSelection(bookingId, addonIds);
+    return res.status(204).end(); // success, no body
+  } catch (err) {
+    console.error('Error saving addon selection:', err);
+    return res
+        .status(500)
+        .json({ error: 'Failed to save add-ons' });
+  }
+});
+
 
 app.post('/api/booking/:bookingId/vehicles/:vehicleId', async (req, res) => {
   const { bookingId, vehicleId } = req.params;
