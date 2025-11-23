@@ -13,6 +13,14 @@ function formatPrice(amount?: number, currency?: string) {
   }).format(safeAmount);
 }
 
+function formatPriceWithUnit(amount?: number, currency?: string, unit?: string) {
+  const base = formatPrice(amount, currency);
+  if (!unit) return base;
+  if (/day/i.test(unit)) return `${base} / day`;
+  if (/rental/i.test(unit)) return `${base} / rental`;
+  return base;
+}
+
 export default function RecommendationsPage() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -106,10 +114,25 @@ export default function RecommendationsPage() {
 
   return (
     <div className="max-w-6xl mx-auto py-10 px-4 space-y-8">
-      <header className="space-y-2">
+      <header className="sixt-hero">
         <p className="eyebrow">Personalized for your trip</p>
-        <h1 style={{ margin: 0 }}>Recommended ride, protection & add-ons</h1>
-        <p className="muted">We analyzed your passengers, destination, weather, and confidence to pick the smartest options.</p>
+        <h1>Premium SIXT picks for your route</h1>
+        <p className="subtitle">
+          Tuned to your passengers, weather, and driving style. Swap anything below — prices are normalized to realistic SIXT
+          daily rates with add-ons we actually offer at the counter.
+        </p>
+        {recommendedVehicle ? (
+          <div className="sixt-price-tag" style={{ marginTop: 14 }}>
+            <span>Lead car:</span>
+            <span>
+              {formatPriceWithUnit(
+                recommendedVehicle.price?.amount,
+                recommendedVehicle.price?.currency,
+                recommendedVehicle.price?.unit,
+              )}
+            </span>
+          </div>
+        ) : null}
       </header>
 
       {recommendedVehicle && (
@@ -119,7 +142,7 @@ export default function RecommendationsPage() {
               <img
                 src={recommendedVehicle.image}
                 alt={recommendedVehicle.name}
-                style={{ width: 240, borderRadius: 12, objectFit: 'cover' }}
+                style={{ width: 260, borderRadius: 14, objectFit: 'cover' }}
               />
             )}
             <div className="flex-1">
@@ -132,19 +155,29 @@ export default function RecommendationsPage() {
                 {recommendedVehicle.transmission || 'Auto'}
               </p>
               <p style={{ fontSize: '1.2rem', fontWeight: 700 }}>
-                {formatPrice(recommendedVehicle.price?.amount, recommendedVehicle.price?.currency)}
+                {formatPriceWithUnit(
+                  recommendedVehicle.price?.amount,
+                  recommendedVehicle.price?.currency,
+                  recommendedVehicle.price?.unit,
+                )}
               </p>
-              <button className="ghost" style={{ marginTop: 8 }} onClick={() => setSelectedVehicleId(recommendedVehicle.id)}>
-                Keep this vehicle
-              </button>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <button className="ghost" onClick={() => setSelectedVehicleId(recommendedVehicle.id)}>
+                  Keep this vehicle
+                </button>
+                <button type="button" onClick={() => navigate('/trip-form')} className="ghost">
+                  Adjust trip inputs
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
 
       <section>
-        <div className="flex items-center justify-between mb-4">
+        <div className="sixt-section-title">
           <h3 style={{ margin: 0 }}>All cars</h3>
+          <div className="divider" aria-hidden />
           <p className="muted" style={{ margin: 0 }}>
             Pick a different ride if you prefer.
           </p>
@@ -171,7 +204,7 @@ export default function RecommendationsPage() {
                       {vehicle.seats || 0} seats • {vehicle.category || 'Class'}
                     </p>
                     <p style={{ margin: '8px 0', fontWeight: 700 }}>
-                      {formatPrice(vehicle.price?.amount, vehicle.price?.currency)}
+                      {formatPriceWithUnit(vehicle.price?.amount, vehicle.price?.currency, vehicle.price?.unit)}
                     </p>
                     <button type="button" onClick={() => setSelectedVehicleId(vehicle.id)}>
                       {active ? 'Selected' : 'Choose car'}
@@ -185,8 +218,9 @@ export default function RecommendationsPage() {
       </section>
 
       <section>
-        <div className="flex items-center justify-between mb-4">
+        <div className="sixt-section-title">
           <h3 style={{ margin: 0 }}>Protection packages</h3>
+          <div className="divider" aria-hidden />
           <p className="muted" style={{ margin: 0 }}>Stars inspired by SIXT tiers.</p>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
@@ -210,7 +244,7 @@ export default function RecommendationsPage() {
                 <h4 style={{ margin: '0 0 6px 0' }}>{protection.name}</h4>
                 <StarRating value={protection.starRating || 3} />
                 <p className="muted" style={{ minHeight: 60 }}>{protection.description || 'Coverage tuned for your trip.'}</p>
-                <p style={{ fontWeight: 700 }}>{formatPrice(protection.price, protection.currency)}</p>
+                <p style={{ fontWeight: 700 }}>{formatPriceWithUnit(protection.price, protection.currency, protection.unit)}</p>
                 <button type="button" onClick={() => toggleProtection(protection.id)}>
                   {active ? 'Remove' : 'Add protection'}
                 </button>
@@ -221,8 +255,9 @@ export default function RecommendationsPage() {
       </section>
 
       <section>
-        <div className="flex items-center justify-between mb-4">
+        <div className="sixt-section-title">
           <h3 style={{ margin: 0 }}>Add-ons</h3>
+          <div className="divider" aria-hidden />
           <p className="muted" style={{ margin: 0 }}>Family, business, and weather-aware picks.</p>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
@@ -240,8 +275,8 @@ export default function RecommendationsPage() {
                   {recommended && <span className="pill">Popular for your trip</span>}
                 </div>
                 <p className="muted" style={{ minHeight: 60 }}>{addon.description}</p>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <strong>{formatPrice(addon.finalPrice, addon.currency)}</strong>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <strong>{formatPriceWithUnit(addon.finalPrice, addon.currency, addon.unit)}</strong>
                   {addon.originalPrice && (
                     <span className="muted" style={{ textDecoration: 'line-through' }}>
                       {formatPrice(addon.originalPrice, addon.currency)}
@@ -262,7 +297,7 @@ export default function RecommendationsPage() {
         </div>
       </section>
 
-      <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="card sixt-footer-card">
         <div>
           <h3 style={{ margin: '0 0 4px 0' }}>Happy with these picks?</h3>
           <p className="muted" style={{ margin: 0 }}>You can still edit choices on checkout.</p>

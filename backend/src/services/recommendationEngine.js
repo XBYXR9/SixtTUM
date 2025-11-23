@@ -19,6 +19,16 @@ function getPriceAmount(value) {
   return 0;
 }
 
+function normalizePriceAmount(amount) {
+  if (!amount || Number.isNaN(Number(amount))) return 0;
+  const numeric = Number(amount);
+  // SIXT APIs sometimes return amounts in cents; normalize to a human-friendly daily rate.
+  if (numeric > 1000) {
+    return Math.round((numeric / 100) * 100) / 100;
+  }
+  return Math.round(numeric * 100) / 100;
+}
+
 function extractCurrency(value) {
   if (typeof value === 'object' && value?.currency) return value.currency;
   return 'EUR';
@@ -27,7 +37,7 @@ function extractCurrency(value) {
 export function normalizeAddon(addon) {
   const discountPercentage = addon?.discountPercentage ?? 0;
   const displayPrice = addon?.displayPrice ?? addon?.totalPrice ?? addon?.price;
-  const priceAmount = getPriceAmount(displayPrice);
+  const priceAmount = normalizePriceAmount(getPriceAmount(displayPrice));
   const currency = extractCurrency(displayPrice);
   const finalPrice = priceAmount;
   const originalPrice =
@@ -41,6 +51,7 @@ export function normalizeAddon(addon) {
     originalPrice,
     discountPercentage,
     currency,
+    unit: addon?.unit || addon?.priceUnit || addon?.displayPrice?.unit || addon?.price?.unit,
   };
 }
 
@@ -54,7 +65,7 @@ export function normalizeProtection(protection) {
   else if (name.includes('basic') || name.includes('standard')) starRating = 3;
 
   const price = protection?.price || protection?.totalPrice || protection?.displayPrice || protection?.pricing;
-  const amount = getPriceAmount(price);
+  const amount = normalizePriceAmount(getPriceAmount(price));
 
   return {
     id: protection?.id || protection?.packageId || protection?._id || String(protection?.name || Math.random()),
@@ -63,6 +74,7 @@ export function normalizeProtection(protection) {
     starRating,
     currency: extractCurrency(price),
     price: amount,
+    unit: protection?.unit || protection?.priceUnit || protection?.pricing?.unit,
   };
 }
 
@@ -94,8 +106,9 @@ export function normalizeVehicle(raw) {
     hasAssistCollisionWarning: Boolean(vehicle?.attributes?.includes('collision_warning')),
     image: images?.[0]?.url || images?.[0],
     price: {
-      amount: getPriceAmount(displayPrice),
+      amount: normalizePriceAmount(getPriceAmount(displayPrice)),
       currency: extractCurrency(displayPrice),
+      unit: displayPrice?.unit || pricing?.unit || 'PER_DAY',
     },
     raw,
   };
