@@ -71,11 +71,13 @@ export default function AuthPage() {
 
       <div className="auth-card" role="main">
         <div className="auth-hero">
+          <div className="auth-logo">
+            <div className="auth-logo-mark">SIXT</div>
+          </div>
           <p className="eyebrow">SIXT SmartGuard</p>
-          <h1>Seamless booking with a modern edge</h1>
+          <h1>Welcome Back</h1>
           <p className="muted">
-            Effortlessly sign in, pick your perfect ride, and customize protection with a few smooth steps.
-            Designed to feel great on desktop and web app experiences alike.
+            {headerCopy}
           </p>
 
           <ul className="pill-list">

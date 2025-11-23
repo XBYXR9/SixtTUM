@@ -361,3 +361,31 @@
     font-size: 0.9rem;
   }
 }
+
+.auth-logo {
+  margin-bottom: 24px;
+}
+
+.auth-logo-mark {
+  width: 80px;
+  height: 80px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #000, #1a1a1a);
+  color: var(--sixt-orange);
+  font-weight: 900;
+  font-size: 28px;
+  letter-spacing: 2px;
+  display: grid;
+  place-items: center;
+  border: 2px solid rgba(255, 95, 0, 0.3);
+  box-shadow: 
+    0 0 0 1px rgba(255, 95, 0, 0.2),
+    0 20px 60px rgba(255, 95, 0, 0.25),
+    0 0 80px rgba(255, 95, 0, 0.15);
+  margin: 0 auto;
+}
+
+.auth-hero h1 {
+  font-size: 36px;
+  margin: 16px 0 12px;
+}

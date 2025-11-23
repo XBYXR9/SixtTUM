@@ -5,6 +5,7 @@ import BookingSummaryPage from './pages/BookingSummaryPage.jsx';
 import CarDetailPage from './pages/CarDetailPage.jsx';
 import CarSelectionPage from './pages/CarSelectionPage.jsx';
 import IntakeFormPage from './pages/IntakeFormPage.jsx';
+import LandingPage from './pages/LandingPage.jsx';
 import ProtectionSelectionPage from './pages/ProtectionSelectionPage.jsx';
 import PaymentPage from './pages/PaymentPage.jsx';
 import AddonsPage from './pages/AddonsPage.tsx';
@@ -20,7 +21,8 @@ function App() {
       <Route path="/auth" element={<AuthPage />} />
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<PageLayout />}>
-          <Route index element={<IntakeFormPage />} />
+          <Route index element={<LandingPage />} />
+          <Route path="intake" element={<IntakeFormPage />} />
           <Route path="cars" element={<CarSelectionPage />} />
           <Route path="car/:vehicleId" element={<CarDetailPage />} />
           <Route path="booking/:bookingId/vehicles" element={<CarSelectionPage />} />
