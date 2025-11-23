@@ -1,13 +1,15 @@
 @import '../styles/theme.css';
 
 .stage-card {
-  border: 1px solid #222;
-  border-radius: 16px;
-  background: var(--sixt-bg-alt);
-  padding: 16px;
+  border: 1px solid var(--sixt-border);
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--sixt-bg-alt), var(--sixt-surface));
+  padding: 18px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.35);
+  animation: fadeUp 0.45s ease;
 }
 
 .stage-header {
@@ -19,15 +21,17 @@
 
 .pill {
   padding: 8px 12px;
-  background: var(--sixt-bg);
-  border: 1px solid #222;
+  background: rgba(255, 95, 0, 0.15);
+  border: 1px solid rgba(255, 95, 0, 0.45);
   border-radius: 999px;
+  color: var(--sixt-text);
+  font-weight: 700;
 }
 
 .ghost {
   background: transparent;
   color: var(--sixt-text);
-  border: 1px solid #222;
+  border: 1px solid var(--sixt-border);
 }
 
 .hint-box {
@@ -45,7 +49,7 @@
 .payment-grid {
   display: grid;
   grid-template-columns: 2fr 1fr;
-  gap: 16px;
+  gap: 18px;
   align-items: start;
 }
 
@@ -53,9 +57,9 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  border: 1px solid #222;
+  border: 1px solid var(--sixt-border);
   background: var(--sixt-bg);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 16px;
 }
 
@@ -63,10 +67,6 @@
   text-transform: uppercase;
   letter-spacing: 0.5px;
   font-size: 0.8rem;
-  color: var(--sixt-muted);
-}
-
-.muted {
   color: var(--sixt-muted);
 }
 
@@ -79,8 +79,8 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border: 1px solid #222;
-  border-radius: 10px;
+  border: 1px solid var(--sixt-border);
+  border-radius: 12px;
   background: var(--sixt-bg-alt);
 }
 
@@ -100,7 +100,7 @@
 .card-pill {
   padding: 6px 10px;
   border-radius: 999px;
-  border: 1px solid #333;
+  border: 1px solid var(--sixt-border);
   background: rgba(255, 95, 0, 0.12);
   color: var(--sixt-text);
   font-weight: 600;
@@ -120,9 +120,11 @@
 }
 
 .field input {
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 10px;
-  border: 1px solid #333;
+  border: 1px solid var(--sixt-border);
+  background: var(--sixt-bg-alt);
+  color: var(--sixt-text);
 }
 
 .checkbox-field {
@@ -140,18 +142,20 @@
 }
 
 .payment-summary {
-  border: 1px solid #222;
+  border: 1px solid var(--sixt-border);
   background: var(--sixt-bg);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  position: sticky;
+  top: 10px;
 }
 
 .summary-section {
-  border: 1px solid #222;
-  border-radius: 10px;
+  border: 1px solid var(--sixt-border);
+  border-radius: 12px;
   padding: 12px;
   background: var(--sixt-bg-alt);
   display: flex;
@@ -189,6 +193,19 @@
 
 .summary-section.total {
   gap: 6px;
+  border: 1px solid rgba(255, 95, 0, 0.3);
+  box-shadow: 0 10px 25px rgba(255, 95, 0, 0.12);
+}
+
+.summary-row.highlight {
+  border-top: 1px solid rgba(255, 95, 0, 0.25);
+  padding-top: 6px;
+}
+
+.summary-row .accent {
+  font-size: 1.3rem;
+  color: var(--sixt-orange);
+  text-shadow: 0 0 18px rgba(255, 95, 0, 0.25);
 }
 
 .secure-note {
@@ -199,21 +216,20 @@
 }
 
 .secure-badge {
-  margin-top: 8px;
+  background: rgba(0, 0, 0, 0.35);
   padding: 10px;
   border-radius: 10px;
-  background: rgba(255, 95, 0, 0.12);
-  border: 1px solid rgba(255, 95, 0, 0.5);
   text-align: center;
-  font-weight: 700;
+  border: 1px solid rgba(255, 95, 0, 0.3);
 }
 
-.small {
-  font-size: 0.85rem;
-}
-
-@media (max-width: 960px) {
-  .payment-grid {
-    grid-template-columns: 1fr;
+@keyframes fadeUp {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
   }
 }

@@ -1,7 +1,49 @@
+@import '../styles/theme.css';
+
 .summary-card {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  background: linear-gradient(180deg, var(--sixt-bg-alt), var(--sixt-surface));
+  border: 1px solid var(--sixt-border);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.35);
+  animation: fadeUp 0.35s ease;
+}
+
+.selected-vehicle-highlight {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 16px;
+  align-items: center;
+  padding: 12px;
+  background: rgba(255, 95, 0, 0.06);
+  border-radius: 14px;
+  border: 1px solid rgba(255, 95, 0, 0.25);
+}
+
+.image-wrapper {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 12px;
+  border: 1px solid var(--sixt-border);
+  padding: 10px;
+  display: grid;
+  place-items: center;
+}
+
+.image-wrapper img {
+  width: 100%;
+  height: 160px;
+  object-fit: contain;
+}
+
+.meta-row,
+.activities {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
 }
 
 .summary-grid {
@@ -20,13 +62,24 @@
 }
 
 .hint-box {
-  border: 1px dashed var(--border, #222);
+  border: 1px dashed var(--sixt-border);
   padding: 12px;
   border-radius: 12px;
-  background: var(--muted-bg, #1a1a1a);
+  background: rgba(255, 255, 255, 0.02);
 }
 
 .actions {
   display: flex;
   gap: 12px;
+}
+
+@keyframes fadeUp {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }

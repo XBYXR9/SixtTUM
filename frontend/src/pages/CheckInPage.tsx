@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { applyUpsell, fetchBooking } from '../api/booking';
 import { useBooking } from '../context/BookingContext';
+import { buildPickupTotals, formatMoney } from '../utils/pricing';
 import './CheckInPage.css';
 
 function buildUpsellOffers(booking: any, behavior: any) {
@@ -60,6 +61,16 @@ export default function CheckInPage() {
     }
   }, []);
 
+  const pickupTotals = useMemo(
+    () =>
+      buildPickupTotals({
+        vehicle: bookingDetails?.vehicle,
+        protection: bookingDetails?.protection,
+        addons: selectedAddons,
+      }),
+    [bookingDetails, selectedAddons],
+  );
+
   useEffect(() => {
     async function load() {
       if (!bookingId) return;
@@ -105,11 +116,6 @@ export default function CheckInPage() {
     !!checkInState.licenseExpiry &&
     checkInState.acceptedTerms;
 
-  const totalAmount =
-    (bookingDetails?.pricing?.totalPrice?.amount || 0) ||
-    ((bookingDetails?.vehicle?.price || 0) + (bookingDetails?.protection?.price || 0) +
-      (selectedAddons || []).reduce((sum, addon) => sum + (addon.pricing?.total?.amount || addon.price?.amount || 0), 0));
-
   if (!bookingId) {
     return <p className="muted">No booking available.</p>;
   }
@@ -128,6 +134,30 @@ export default function CheckInPage() {
 
         {loading && <div className="skeleton">Loading booking…</div>}
         {error && <div className="error-banner">{error}</div>}
+
+        {bookingDetails?.vehicle && (
+          <section className="checkin-hero">
+            <div>
+              <p className="eyebrow">You're ready to drive</p>
+              <h3>
+                {bookingDetails.vehicle.brand} {bookingDetails.vehicle.model}
+              </h3>
+              <p className="muted">Pickup exclusive pricing applied.</p>
+              <div className="price-highlight">
+                <span className="line-through muted">{formatMoney(pickupTotals.original)}</span>
+                <span className="new-price">{formatMoney(pickupTotals.discounted)}</span>
+                <span className="badge">-{pickupTotals.discountPercentage}%</span>
+              </div>
+            </div>
+            <div className="hero-image">
+              {bookingDetails.vehicle?.images?.[0] ? (
+                <img src={bookingDetails.vehicle.images[0]} alt={bookingDetails.vehicle.model} />
+              ) : (
+                <div className="image-fallback">SIXT</div>
+              )}
+            </div>
+          </section>
+        )}
 
         <section className="checkin-card">
           <h3>Driver details</h3>
@@ -231,8 +261,11 @@ export default function CheckInPage() {
           <span>{(selectedAddons || []).length}</span>
         </div>
         <div className="summary-row total">
-          <span>Total</span>
-          <span>{totalAmount.toFixed(2)} EUR</span>
+          <span>Pick-up special</span>
+          <span>
+            <span className="line-through muted">{formatMoney(pickupTotals.original)}</span>
+            <strong className="highlighted-price">{formatMoney(pickupTotals.discounted)}</strong>
+          </span>
         </div>
       </aside>
     </div>

@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBooking } from '../context/BookingContext';
+import { buildBookingTotals, describePrice, formatMoney } from '../utils/pricing';
 import './PaymentPage.css';
 
 export default function PaymentPage() {
@@ -28,6 +29,11 @@ export default function PaymentPage() {
 
   const vehicleName = selectedVehicle?.name || selectedVehicle?.model || selectedVehicle?.displayName || 'Your vehicle';
   const protectionName = selectedProtection?.name || selectedProtection?.tag || 'Protection option';
+
+  const totals = useMemo(
+    () => buildBookingTotals({ vehicle: selectedVehicle, protection: selectedProtection, addons: [] }),
+    [selectedVehicle, selectedProtection],
+  );
 
   return (
     <div className="stage-card payment-card">
@@ -146,14 +152,18 @@ export default function PaymentPage() {
           <div className="summary-section total">
             <div className="summary-row">
               <span>Estimated rental total</span>
-              <span className="value">{selectedVehicle?.price || '—'}</span>
+              <span className="value">{formatMoney(totals.vehicle)}</span>
             </div>
-            {selectedProtection?.price && (
+            {selectedProtection && (
               <div className="summary-row">
                 <span>Protection</span>
-                <span className="value">{selectedProtection.price}</span>
+                <span className="value">{describePrice(selectedProtection?.price || selectedProtection?.pricing, true)}</span>
               </div>
             )}
+            <div className="summary-row highlight">
+              <span>Total for your trip</span>
+              <span className="value accent">{formatMoney(totals.total)}</span>
+            </div>
             <p className="muted small">Final amount and currency will be confirmed at pickup.</p>
             <div className="secure-badge">🔒 Placeholder checkout · No charge</div>
           </div>
