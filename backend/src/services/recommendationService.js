@@ -13,6 +13,7 @@ import {
   recommendAddons,
   buildExplanations,
 } from './smartGuardEngine.js';
+import { MOCK_VEHICLES } from '../data/mockVehicles.js';
 
 const prioritizeByTags = (items, preferredTags = [], key = 'tag') => {
   if (!Array.isArray(items)) return [];
@@ -84,13 +85,13 @@ export async function buildRecommendations(intake, { bookingId } = {}) {
     // Continue without booking ID - we can still provide recommendations
   }
 
-  const vehiclesOrdered = Array.isArray(vehicles)
-    ? [...vehicles].sort((a, b) => {
-        const aMatch = a?.category === vehicleCategoryRecommendation ? 0 : 1;
-        const bMatch = b?.category === vehicleCategoryRecommendation ? 0 : 1;
-        return aMatch - bMatch;
-      })
-    : [];
+  const candidateVehicles = Array.isArray(vehicles) && vehicles.length > 0 ? vehicles : MOCK_VEHICLES;
+
+  const vehiclesOrdered = [...candidateVehicles].sort((a, b) => {
+    const aMatch = a?.category === vehicleCategoryRecommendation ? 0 : 1;
+    const bMatch = b?.category === vehicleCategoryRecommendation ? 0 : 1;
+    return aMatch - bMatch;
+  });
 
   const protectionsOrdered = prioritizeByTags(protections, protectionRecommendations);
   const addonsSuggested = prioritizeByTags(addons, addonRecommendations);
