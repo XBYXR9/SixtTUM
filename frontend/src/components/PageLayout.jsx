@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
+import PageTransition from './PageTransition.jsx';
 import './PageLayout.css';
 
 export default function PageLayout() {
@@ -74,7 +75,9 @@ export default function PageLayout() {
         </div>
       </header>
       <main className="page-content">
-        <Outlet />
+        <PageTransition>
+          <Outlet />
+        </PageTransition>
       </main>
     </div>
   );

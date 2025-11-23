@@ -76,7 +76,6 @@ const computeTimeOfDay = (dateTimeString) => {
 export default function IntakeFormPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [isEntering, setIsEntering] = useState(true);
   const {
     setRecommendationResult,
     setSelectedVehicle,
@@ -114,11 +113,6 @@ export default function IntakeFormPage() {
   useEffect(() => {
     resetBooking();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setIsEntering(false), 50);
-    return () => clearTimeout(timer);
   }, []);
 
   // Dynamic filtering of options based on form state
@@ -282,7 +276,7 @@ export default function IntakeFormPage() {
   }, [form]);
 
   return (
-    <div className={`intake-layout ${isEntering ? 'entering' : ''}`} ref={formRef}>
+    <div className="intake-layout" ref={formRef}>
       <div className="intake-card">
         <div className="form-header" ref={headerProgressRef}>
           <p className="eyebrow">SmartGuard intake</p>
