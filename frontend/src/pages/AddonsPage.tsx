@@ -1,7 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Addon, AddonsResponse, MoneyValue, getAddons, saveSelectedAddons } from '../api/addons';
 import { useBooking } from '../context/BookingContext';
+import {
+  trackPriceOptionViewed,
+  trackQuickContinue,
+  trackStepTime,
+} from '../analytics/behaviorTracker';
 import './AddonsPage.css';
 
 type BehaviorContext = {
@@ -71,8 +76,10 @@ export default function AddonsPage() {
   const [addonsResponse, setAddonsResponse] = useState<AddonsResponse | null>(null);
   const [saving, setSaving] = useState(false);
   const behavior = useBehaviorContext();
+  const stepStartRef = useRef<number | null>(null);
 
   useEffect(() => {
+    stepStartRef.current = Date.now();
     async function load() {
       if (!bookingId) return;
       setLoading(true);
@@ -90,6 +97,13 @@ export default function AddonsPage() {
       }
     }
     load();
+
+    return () => {
+      if (stepStartRef.current && bookingId) {
+        const duration = Date.now() - stepStartRef.current;
+        trackStepTime(bookingId, 'addons', duration);
+      }
+    };
   }, [bookingId, setSelectedAddons]);
 
   const groupedAddons = useMemo(() => groupAddons(addonsResponse?.addons || []), [addonsResponse]);
@@ -107,6 +121,7 @@ export default function AddonsPage() {
   const isSelected = (addon: Addon) => selectedAddons?.some((a) => a.id === addon.id);
 
   const toggleAddon = (addon: Addon) => {
+    trackPriceOptionViewed(bookingId, addon.id, 'addon-toggle');
     const currentlySelected = isSelected(addon);
     if (currentlySelected) {
       setSelectedAddons(selectedAddons.filter((a) => a.id !== addon.id));
@@ -130,6 +145,10 @@ export default function AddonsPage() {
   }, [selectedAddons]);
 
   const handleSave = async () => {
+    if (!bookingId) {
+      setError('Missing booking. Please restart the flow.');
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -137,6 +156,14 @@ export default function AddonsPage() {
         bookingId,
         (selectedAddons || []).map((addon) => addon.id)
       );
+      const elapsed = stepStartRef.current ? Date.now() - stepStartRef.current : null;
+      if (elapsed !== null && elapsed < 8000) {
+        trackQuickContinue(bookingId, 'addons');
+      }
+      if (elapsed !== null && elapsed >= 0) {
+        trackStepTime(bookingId, 'addons', elapsed);
+      }
+      stepStartRef.current = null;
       navigate(`/booking/${bookingId}/payment`);
     } catch (err: any) {
       setError(err?.message || 'Unable to save add-ons');
@@ -183,7 +210,14 @@ export default function AddonsPage() {
             </div>
             <div className="addon-cards">
               {recommendedAddons.map((addon) => (
-                <AddonCard key={addon.id} addon={addon} recommended onToggle={() => toggleAddon(addon)} selected={isSelected(addon)} />
+                <AddonCard
+                  key={addon.id}
+                  addon={addon}
+                  bookingId={bookingId}
+                  recommended
+                  onToggle={() => toggleAddon(addon)}
+                  selected={isSelected(addon)}
+                />
               ))}
             </div>
           </div>
@@ -197,7 +231,13 @@ export default function AddonsPage() {
             </div>
             <div className="addon-cards">
               {items.map((addon) => (
-                <AddonCard key={addon.id} addon={addon} onToggle={() => toggleAddon(addon)} selected={isSelected(addon)} />
+                <AddonCard
+                  key={addon.id}
+                  addon={addon}
+                  bookingId={bookingId}
+                  onToggle={() => toggleAddon(addon)}
+                  selected={isSelected(addon)}
+                />
               ))}
             </div>
           </div>
@@ -244,7 +284,19 @@ export default function AddonsPage() {
   );
 }
 
-function AddonCard({ addon, onToggle, selected, recommended }: { addon: Addon; onToggle: () => void; selected: boolean; recommended?: boolean }) {
+function AddonCard({
+  addon,
+  onToggle,
+  selected,
+  recommended,
+  bookingId,
+}: {
+  addon: Addon;
+  onToggle: () => void;
+  selected: boolean;
+  recommended?: boolean;
+  bookingId: string;
+}) {
   const [expanded, setExpanded] = useState(false);
   return (
     <div className={`addon-card ${selected ? 'selected' : ''}`}>
@@ -257,7 +309,14 @@ function AddonCard({ addon, onToggle, selected, recommended }: { addon: Addon; o
             </p>
           )}
           {addon.description && addon.description.length > 120 && (
-            <button className="link" type="button" onClick={() => setExpanded((v) => !v)}>
+            <button
+              className="link"
+              type="button"
+              onClick={() => {
+                setExpanded((v) => !v);
+                trackPriceOptionViewed(bookingId, addon.id, 'addon-description');
+              }}
+            >
               {expanded ? 'Show less' : 'More info'}
             </button>
           )}

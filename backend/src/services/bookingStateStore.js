@@ -10,7 +10,12 @@ export function getAddonSelection(bookingId) {
   return addonSelections.get(bookingId) || [];
 }
 
-export function recordCompletedBooking({ bookingId, bookingDetails = null, timestamp = new Date().toISOString() }) {
+export function recordCompletedBooking({
+  bookingId,
+  bookingDetails = null,
+  behaviorCategory = null,
+  timestamp = new Date().toISOString(),
+}) {
   if (!bookingId) return;
   const existingIndex = completedBookings.findIndex((entry) => entry.bookingId === bookingId);
 
@@ -26,6 +31,7 @@ export function recordCompletedBooking({ bookingId, bookingDetails = null, times
     trip: bookingDetails?.trip || null,
     pickupLocation: bookingDetails?.pickupLocation || bookingDetails?.pickup || null,
     returnLocation: bookingDetails?.returnLocation || bookingDetails?.return || null,
+    behaviorCategory,
   };
 
   if (existingIndex >= 0) {

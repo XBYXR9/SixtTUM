@@ -3,11 +3,18 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useBooking } from '../context/BookingContext';
 import { buildBookingTotals, describePrice, formatMoney } from '../utils/pricing';
 import { completeBooking } from '../api/booking';
+import { persistBehaviorCategory } from '../analytics/behaviorTracker';
 import './PaymentPage.css';
 
 export default function PaymentPage() {
   const navigate = useNavigate();
-  const { bookingId: ctxBookingId, selectedVehicle, selectedProtection, setCompletedBooking } = useBooking();
+  const {
+    bookingId: ctxBookingId,
+    selectedVehicle,
+    selectedProtection,
+    setCompletedBooking,
+    setBehaviorCategory,
+  } = useBooking();
   const { bookingId: routeBookingId } = useParams();
   const bookingId = routeBookingId || ctxBookingId || '';
   const [notice, setNotice] = useState('');
@@ -25,7 +32,11 @@ export default function PaymentPage() {
     setSubmitting(true);
     try {
       const result = await completeBooking(bookingId);
-      setCompletedBooking(result);
+      const category = await persistBehaviorCategory(bookingId);
+      if (category) {
+        setBehaviorCategory(category);
+      }
+      setCompletedBooking({ ...result, behaviorCategory: category || result?.behaviorCategory });
       navigate('/dashboard');
     } catch (err) {
       setError(err?.message || 'Could not complete booking. Try again.');
