@@ -44,14 +44,18 @@
 }
 
 .car-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
   align-items: flex-start;
   border: 1px solid #222;
   border-radius: 12px;
-  background: var(--sixt-bg-alt);
-  color: inherit;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.85)),
+    url('../assets/sixtcarbackground.jpg');
+  background-size: cover;
+  background-position: center;
+  color: #fff;
   padding: 16px;
   text-align: left;
   cursor: pointer;
@@ -62,6 +66,15 @@
   transform: translateY(-2px);
   border-color: rgba(255, 95, 0, 0.6);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.car-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  pointer-events: none;
 }
 
 .car-card.recommended {

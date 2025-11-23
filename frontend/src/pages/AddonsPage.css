@@ -14,17 +14,18 @@
 .addons-summary {
   position: sticky;
   top: 24px;
-  background: #0b1320;
+  background: linear-gradient(180deg, rgba(16, 16, 16, 0.85), rgba(12, 12, 12, 0.95));
   padding: 16px;
-  border-radius: 12px;
+  border-radius: 14px;
   color: #fff;
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .addons-summary .summary-box {
   background: rgba(255, 255, 255, 0.05);
   padding: 12px;
-  border-radius: 8px;
+  border-radius: 10px;
   margin-bottom: 12px;
 }
 
@@ -47,11 +48,12 @@
 
 .recommended-block,
 .category-block {
-  background: #fff;
-  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(30, 30, 30, 0.85), rgba(16, 16, 16, 0.95));
+  border-radius: 14px;
   padding: 16px;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.05);
-  color: #0b1320;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  color: #fff;
 }
 
 .addon-cards {
@@ -61,19 +63,28 @@
 }
 
 .addon-card {
-  border: 1px solid #e3e6ed;
-  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
   padding: 12px;
-  background: #f8fafc;
+  background: rgba(255, 255, 255, 0.03);
   display: flex;
   flex-direction: column;
   gap: 8px;
-  color: #0b1320;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.addon-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 95, 0, 0.35);
+  box-shadow: var(--sixt-glow);
 }
 
 .addon-card.selected {
-  border-color: #f17910;
-  background: #fff7ef;
+  border-color: rgba(255, 95, 0, 0.7);
+  background: linear-gradient(180deg, rgba(255, 95, 0, 0.08), rgba(255, 95, 0, 0.02));
 }
 
 .card-header {
@@ -84,6 +95,7 @@
 
 .card-header .title {
   font-weight: 700;
+  margin: 0 0 4px 0;
 }
 
 .price-block {
@@ -95,17 +107,18 @@
 }
 
 .badge {
-  background: #f17910;
+  background: rgba(255, 95, 0, 0.25);
   color: #fff;
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  border: 1px solid rgba(255, 95, 0, 0.5);
 }
 
 .discount {
-  color: #f17910;
+  color: var(--sixt-orange);
   font-weight: 600;
 }
 
@@ -118,26 +131,26 @@
 .link {
   background: none;
   border: none;
-  color: #0c63e7;
+  color: var(--sixt-orange);
   cursor: pointer;
   padding: 0;
 }
 
 .addon-card .muted {
-  color: #4a5568;
+  color: #c8c8c8;
 }
 
 .constraints {
   margin: 6px 0 0;
   padding-left: 18px;
-  color: #8a8f9f;
+  color: #b8b8b8;
 }
 
 .error-banner {
   padding: 12px;
-  background: #ffe6e6;
-  border: 1px solid #ffb3b3;
-  border-radius: 8px;
+  background: rgba(255, 95, 0, 0.12);
+  border: 1px solid rgba(255, 95, 0, 0.35);
+  border-radius: 10px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -146,7 +159,7 @@
 .skeleton {
   padding: 16px;
   border-radius: 10px;
-  background: linear-gradient(90deg, #f1f3f6 25%, #e6e9f0 50%, #f1f3f6 75%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.05) 25%, rgba(255, 255, 255, 0.12) 50%, rgba(255, 255, 255, 0.05) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
@@ -157,5 +170,15 @@
   }
   100% {
     background-position: -200% 0;
+  }
+}
+
+@media (max-width: 960px) {
+  .addons-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .addons-summary {
+    position: static;
   }
 }
