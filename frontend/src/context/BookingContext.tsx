@@ -23,6 +23,7 @@ interface BookingContextValue {
   smartGuardTips: string | null;
   completedBooking: any;
   confirmationNumber?: string | null;
+  behaviorCategory?: string | null;
   setIntake: (intake: any) => void;
   setRecommendationResult: (result: RecommendationResult | null) => void;
   setSelectedVehicle: (vehicle: any) => void;
@@ -30,6 +31,7 @@ interface BookingContextValue {
   setSelectedAddons: (addons: any[]) => void;
   setSmartGuardTips: (text: string | null) => void;
   setCompletedBooking: (booking: any) => void;
+  setBehaviorCategory: (category: string | null) => void;
   resetBooking: () => void;
 }
 
@@ -49,6 +51,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
   const [smartGuardTips, setSmartGuardTips] = useState<string | null>(null);
   const [completedBooking, setCompletedBooking] = useState<any>(null);
   const [confirmationNumber, setConfirmationNumber] = useState<string | null>(null);
+  const [behaviorCategory, setBehaviorCategory] = useState<string | null>(null);
 
   const setRecommendationResult = (result: RecommendationResult | null) => {
     setRecommendationResultState(result);
@@ -73,6 +76,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     setSmartGuardTips(null);
     setCompletedBooking(null);
     setConfirmationNumber(null);
+    setBehaviorCategory(null);
   }, []);
 
   const value = useMemo(
@@ -90,6 +94,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
       smartGuardTips,
       completedBooking,
       confirmationNumber,
+      behaviorCategory,
       setIntake,
       setRecommendationResult,
       setSelectedVehicle,
@@ -97,6 +102,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
       setSelectedAddons,
       setSmartGuardTips,
       setCompletedBooking,
+      setBehaviorCategory,
       resetBooking,
     }),
     [
@@ -113,6 +119,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
       smartGuardTips,
       completedBooking,
       confirmationNumber,
+      behaviorCategory,
     ]
   );
 

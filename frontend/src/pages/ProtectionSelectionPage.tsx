@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBooking } from '../context/BookingContext';
 import { postProtectionExplanation, postReservationSelections } from '../api/backendApi.js';
+import { trackProtectionComparison, trackQuickContinue, trackStepTime } from '../analytics/behaviorTracker';
 import '../components/ProtectionPicker.css';
 
 function protectionId(option: any, fallbackIndex: number) {
@@ -25,10 +26,20 @@ export default function ProtectionSelectionPage() {
   const [aiHint, setAiHint] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const stepStartRef = useRef<number | null>(null);
 
   useEffect(() => {
     setSelectedId(protectionId(recommendedProtection, 0));
   }, [recommendedProtection]);
+
+  useEffect(() => {
+    stepStartRef.current = Date.now();
+    return () => {
+      if (stepStartRef.current && bookingId) {
+        trackStepTime(bookingId, 'protections', Date.now() - stepStartRef.current);
+      }
+    };
+  }, [bookingId]);
 
   useEffect(() => {
     async function fetchHint() {
@@ -55,6 +66,17 @@ export default function ProtectionSelectionPage() {
     );
     const selectedProtection = chosen || recommendedProtection;
     setSelectedProtection(selectedProtection);
+    if (bookingId) {
+      trackProtectionComparison(bookingId, protectionsOrdered.map((option, idx) => protectionId(option, idx)));
+      const elapsed = stepStartRef.current ? Date.now() - stepStartRef.current : null;
+      if (elapsed !== null && elapsed < 8000) {
+        trackQuickContinue(bookingId, 'protections');
+      }
+      if (elapsed !== null && elapsed >= 0) {
+        trackStepTime(bookingId, 'protections', elapsed);
+      }
+      stepStartRef.current = null;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -64,7 +86,7 @@ export default function ProtectionSelectionPage() {
         protection: selectedProtection,
         addons: addonsSuggested,
       });
-      navigate('/addons');
+      navigate(`/booking/${bookingId}/addons`);
     } catch (err: any) {
       setError(err?.message || 'Unable to confirm protection');
     } finally {

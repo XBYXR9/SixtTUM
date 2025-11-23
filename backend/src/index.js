@@ -30,6 +30,14 @@ import { chatIntake, generateProtectionHint } from './services/geminiService.js'
 import { confirmSelection } from './services/bookingService.js';
 import { getEmptyIntake, getMissingFields } from './models/intake.js';
 import { getProfileFromToken, loginWithEmailPassword, signupWithEmailPassword } from './services/auth/authService.js';
+import {
+  ensureBehaviorCategory,
+  getBehaviorCategory,
+  getBehaviorEvents,
+  setBehaviorCategory,
+  recordBehaviorEvents,
+  summarizeBehavior,
+} from './services/behaviorService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -120,7 +128,9 @@ app.post('/api/booking', async (req, res) => {
 app.get('/api/booking/:bookingId', async (req, res) => {
   try {
     const booking = await getBooking(req.params.bookingId);
-    res.json(booking);
+    const behaviorCategory = getBehaviorCategory(req.params.bookingId);
+    const behaviorSummary = summarizeBehavior(getBehaviorEvents(req.params.bookingId));
+    res.json({ ...booking, behaviorCategory, behaviorSummary });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -155,6 +165,33 @@ app.get('/api/booking/:bookingId/addons', async (req, res) => {
       }));
     }
     res.json(addons);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/booking/:bookingId/behavior/events', async (req, res) => {
+  const { bookingId } = req.params;
+  const { events = [] } = req.body || {};
+  try {
+    const merged = recordBehaviorEvents(bookingId, events);
+    const summary = summarizeBehavior(merged);
+    res.json({ success: true, events: merged, summary });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/booking/:bookingId/behavior-category', async (req, res) => {
+  const { bookingId } = req.params;
+  const { category, events = [] } = req.body || {};
+  try {
+    if (Array.isArray(events) && events.length) {
+      recordBehaviorEvents(bookingId, events);
+    }
+    const resolved = category || ensureBehaviorCategory(bookingId, getBehaviorEvents(bookingId));
+    setBehaviorCategory(bookingId, resolved);
+    res.json({ success: true, behaviorCategory: resolved });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -198,6 +235,8 @@ app.post('/api/booking/:bookingId/complete', async (req, res) => {
   try {
     const data = await completeBooking(bookingId);
 
+    const behaviorCategory = ensureBehaviorCategory(bookingId, getBehaviorEvents(bookingId));
+
     // Try to enrich the stored record with booking details for dashboard display
     let bookingDetails = null;
     try {
@@ -206,8 +245,8 @@ app.post('/api/booking/:bookingId/complete', async (req, res) => {
       console.warn('Unable to fetch booking details for completion record', fetchError.message);
     }
 
-    recordCompletedBooking({ bookingId, bookingDetails });
-    res.json(data);
+    recordCompletedBooking({ bookingId, bookingDetails, behaviorCategory });
+    res.json({ ...data, behaviorCategory });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }

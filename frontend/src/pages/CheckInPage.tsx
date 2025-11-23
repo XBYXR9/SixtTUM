@@ -3,20 +3,63 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { applyUpsell, fetchBooking } from '../api/booking';
 import { useBooking } from '../context/BookingContext';
 import { buildPickupTotals, formatMoney } from '../utils/pricing';
+import { BehaviorCategory, classifyUserForBooking, getBehaviorEvents } from '../analytics/behaviorTracker';
 import './CheckInPage.css';
 
-function buildUpsellOffers(booking: any, behavior: any) {
+function buildUpsellOffers(booking: any, category: BehaviorCategory) {
   const offers = [] as any[];
   const duration = booking?.trip?.durationDays || 0;
-  if (/premium|lux/i.test(booking?.vehicle?.category || '') || behavior.hoveredPremium) {
+  const baseVehicle = booking?.vehicle?.model || booking?.vehicle?.name || 'your car';
+
+  if (category === 'RISK_AWARE') {
     offers.push({
-      id: 'premium-upgrade',
-      title: 'Upgrade to premium class',
-      explanation: 'You spent time exploring premium models — enjoy an upgrade with 15% off.',
-      deltaAmount: 59,
+      id: 'premium-protection',
+      title: 'Premium protection upgrade',
+      explanation: 'Extra coverage, glass & tire protection, and zero deductible for peace of mind.',
+      deltaAmount: 54,
+    });
+    offers.push({
+      id: 'roadside-safe',
+      title: 'Roadside assistance+',
+      explanation: 'Priority roadside help and incident support tailored for cautious drivers.',
+      deltaAmount: 18,
+    });
+  } else if (category === 'PRICE_AWARE') {
+    offers.push({
+      id: 'value-bundle',
+      title: 'Best value bundle',
+      explanation: 'Save 15% when you combine navigation, an extra driver, and basic protection.',
+      deltaAmount: 29,
+    });
+    offers.push({
+      id: 'fuel-deal',
+      title: 'Prepaid fuel saver',
+      explanation: `Lock in today’s low fuel rate and return ${baseVehicle} with an empty tank.`,
+      deltaAmount: 22,
+    });
+  } else if (category === 'FAST_TRACK') {
+    offers.push({
+      id: 'one-tap-upgrade',
+      title: 'Simple comfort boost',
+      explanation: 'Our most popular add-on — priority counter + Wi‑Fi for a flat low price.',
+      deltaAmount: 15,
+    });
+  } else {
+    offers.push({
+      id: 'balanced-protection',
+      title: 'Recommended protection',
+      explanation: 'Well-rounded coverage picked for your trip conditions.',
+      deltaAmount: 32,
+    });
+    offers.push({
+      id: 'balanced-upgrade',
+      title: 'Comfort seat & nav',
+      explanation: 'Add navigation and comfort seating together for a special rate.',
+      deltaAmount: 24,
     });
   }
-  if (duration > 7) {
+
+  if (duration > 7 && category !== 'FAST_TRACK') {
     offers.push({
       id: 'unlimited-mileage',
       title: 'Unlimited mileage bundle',
@@ -24,7 +67,8 @@ function buildUpsellOffers(booking: any, behavior: any) {
       deltaAmount: 39,
     });
   }
-  if (booking?.addons?.some((a: any) => /wifi|nav/i.test(a.name || '')) === false) {
+
+  if (booking?.addons?.some((a: any) => /wifi|nav/i.test(a.name || '')) === false && category !== 'RISK_AWARE') {
     offers.push({
       id: 'connected-pack',
       title: 'Navigation & Wi‑Fi',
@@ -32,7 +76,8 @@ function buildUpsellOffers(booking: any, behavior: any) {
       deltaAmount: 19,
     });
   }
-  return offers.slice(0, 3);
+
+  return offers.slice(0, category === 'FAST_TRACK' ? 1 : 3);
 }
 
 export default function CheckInPage() {
@@ -52,14 +97,16 @@ export default function CheckInPage() {
     licenseExpiry: '',
     acceptedTerms: false,
   });
-  const behaviorContext = useMemo(() => {
-    try {
-      const raw = localStorage.getItem('sixt_behavior');
-      return raw ? JSON.parse(raw) : {};
-    } catch (err) {
-      return {};
+  const behaviorCategory: BehaviorCategory = useMemo(() => {
+    if (bookingDetails?.behaviorCategory) {
+      return bookingDetails.behaviorCategory as BehaviorCategory;
     }
-  }, []);
+    const events = bookingId ? getBehaviorEvents(bookingId) : [];
+    if (events.length) {
+      return classifyUserForBooking(events);
+    }
+    return 'BALANCED';
+  }, [bookingDetails?.behaviorCategory, bookingId]);
 
   const pickupTotals = useMemo(
     () =>
@@ -91,7 +138,10 @@ export default function CheckInPage() {
     load();
   }, [bookingId]);
 
-  const upsellOffers = useMemo(() => buildUpsellOffers(bookingDetails, behaviorContext), [bookingDetails, behaviorContext]);
+  const upsellOffers = useMemo(
+    () => buildUpsellOffers(bookingDetails, behaviorCategory),
+    [bookingDetails, behaviorCategory],
+  );
 
   const handleUpsell = async (offer: any) => {
     setOfferApplying(offer.id);

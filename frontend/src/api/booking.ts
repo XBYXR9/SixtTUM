@@ -28,6 +28,8 @@ export interface BookingDetails {
   };
   confirmationNumber?: string;
   appliedOffer?: any;
+  behaviorCategory?: string;
+  behaviorSummary?: any;
 }
 
 async function handle<T>(res: Response): Promise<T> {
