@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import PageLayout from './components/PageLayout.jsx';
-import AuthPage from './pages/AuthPage.tsx';
+import AuthGate from './components/AuthGate.tsx';
 import BookingSummaryPage from './pages/BookingSummaryPage.jsx';
 import CarDetailPage from './pages/CarDetailPage.jsx';
 import CarSelectionPage from './pages/CarSelectionPage.jsx';
@@ -12,14 +12,24 @@ import ReviewPage from './pages/ReviewPage.tsx';
 import CheckInPage from './pages/CheckInPage.tsx';
 import DashboardPage from './pages/DashboardPage.tsx';
 import PickupPage from './pages/PickupPage.tsx';
-import ProtectedRoute from './routes/ProtectedRoute.jsx';
+import LoginPage from './pages/LoginPage.tsx';
+import SignupPage from './pages/SignupPage.tsx';
+import TripFormPage from './pages/TripFormPage.tsx';
+import RecommendationsPage from './pages/RecommendationsPage.tsx';
+import CheckoutPage from './pages/CheckoutPage.tsx';
 
 function App() {
   return (
     <Routes>
-      <Route path="/auth" element={<AuthPage />} />
-      <Route element={<ProtectedRoute />}>
-        <Route path="/" element={<PageLayout />}>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
+
+      <Route element={<AuthGate />}>
+        <Route path="/trip-form" element={<TripFormPage />} />
+        <Route path="/recommendations" element={<RecommendationsPage />} />
+        <Route path="/checkout" element={<CheckoutPage />} />
+
+        <Route path="/legacy" element={<PageLayout />}>
           <Route index element={<IntakeFormPage />} />
           <Route path="cars" element={<CarSelectionPage />} />
           <Route path="car/:vehicleId" element={<CarDetailPage />} />
@@ -33,10 +43,13 @@ function App() {
           <Route path="booking/:bookingId/pickup" element={<PickupPage />} />
           <Route path="summary" element={<BookingSummaryPage />} />
           <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<Navigate to="/legacy" replace />} />
         </Route>
+
+        <Route path="/" element={<Navigate to="/trip-form" replace />} />
       </Route>
-      <Route path="*" element={<Navigate to="/auth" replace />} />
+
+      <Route path="*" element={<Navigate to="/trip-form" replace />} />
     </Routes>
   );
 }

@@ -68,6 +68,14 @@ export function blinkCar() {
   return postJson('/api/sixt/blink');
 }
 
+export function submitTripForm(formData) {
+  return postJson('/api/recommendations', { formData });
+}
+
+export function checkoutTrip(payload) {
+  return postJson('/api/checkout', payload);
+}
+
 export function signupUser(email, password) {
   return postJson('/api/auth/signup', { email, password });
 }

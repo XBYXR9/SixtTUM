@@ -38,6 +38,7 @@ import {
   recordBehaviorEvents,
   summarizeBehavior,
 } from './services/behaviorService.js';
+import recommendationsRouter from './routes/recommendations.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -59,6 +60,7 @@ app.use(
   })
 );
 app.use(express.json());
+app.use('/api', recommendationsRouter);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });

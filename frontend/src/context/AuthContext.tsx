@@ -1,5 +1,11 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { getAuthProfile, loginUser, signupUser } from '../api/backendApi';
+import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut,
+} from 'firebase/auth';
+import { auth } from '../firebase';
 
 type AuthUser = {
   uid: string;
@@ -28,63 +34,66 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const savedToken = localStorage.getItem('authToken');
-    const savedUser = localStorage.getItem('authUser');
-
-    if (savedToken && savedUser) {
-      try {
-        setToken(savedToken);
-        setUser(JSON.parse(savedUser));
-      } catch (error) {
-        console.warn('Could not restore auth session', error);
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        const idToken = await firebaseUser.getIdToken();
+        setToken(idToken);
+        const normalized: AuthUser = {
+          uid: firebaseUser.uid,
+          email: firebaseUser.email || '',
+          emailVerified: firebaseUser.emailVerified,
+          displayName: firebaseUser.displayName,
+          photoUrl: firebaseUser.photoURL,
+        };
+        setUser(normalized);
+        localStorage.setItem('authToken', idToken);
+        localStorage.setItem('authUser', JSON.stringify(normalized));
+      } else {
+        setUser(null);
+        setToken(null);
         localStorage.removeItem('authToken');
         localStorage.removeItem('authUser');
       }
-    }
-    setLoading(false);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
-  useEffect(() => {
-    const refreshProfile = async () => {
-      if (!token) return;
-      try {
-        const profile = await getAuthProfile(token);
-        if (profile?.user) {
-          setUser(profile.user);
-          localStorage.setItem('authUser', JSON.stringify(profile.user));
-        }
-      } catch (error) {
-        console.warn('Unable to sync user profile', error);
-      }
+  const login = async (email: string, password: string) => {
+    const credential = await signInWithEmailAndPassword(auth, email, password);
+    const idToken = await credential.user.getIdToken();
+    const authUser: AuthUser = {
+      uid: credential.user.uid,
+      email: credential.user.email || email,
+      emailVerified: credential.user.emailVerified,
+      displayName: credential.user.displayName,
+      photoUrl: credential.user.photoURL,
     };
-
-    refreshProfile();
-  }, [token]);
-
-  const persistSession = (authToken: string, authUser: AuthUser) => {
-    setToken(authToken);
+    setToken(idToken);
     setUser(authUser);
-    localStorage.setItem('authToken', authToken);
+    localStorage.setItem('authToken', idToken);
     localStorage.setItem('authUser', JSON.stringify(authUser));
   };
 
-  const login = async (email: string, password: string) => {
-    const response = await loginUser(email, password);
-    if (!response?.token || !response?.user) {
-      throw new Error('Login failed. Please try again.');
-    }
-    persistSession(response.token, response.user);
-  };
-
   const signup = async (email: string, password: string) => {
-    const response = await signupUser(email, password);
-    if (!response?.token || !response?.user) {
-      throw new Error('Account creation failed. Please try again.');
-    }
-    persistSession(response.token, response.user);
+    const credential = await createUserWithEmailAndPassword(auth, email, password);
+    const idToken = await credential.user.getIdToken();
+    const authUser: AuthUser = {
+      uid: credential.user.uid,
+      email: credential.user.email || email,
+      emailVerified: credential.user.emailVerified,
+      displayName: credential.user.displayName,
+      photoUrl: credential.user.photoURL,
+    };
+    setToken(idToken);
+    setUser(authUser);
+    localStorage.setItem('authToken', idToken);
+    localStorage.setItem('authUser', JSON.stringify(authUser));
   };
 
   const logout = () => {
+    signOut(auth);
     setUser(null);
     setToken(null);
     localStorage.removeItem('authToken');
