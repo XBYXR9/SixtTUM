@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useBooking } from '../context/BookingContext.tsx';
+import { useRecommendedActivities } from '../utils/recommendations';
 import './BookingSummaryPage.css';
 
 function formatList(values) {
@@ -10,6 +11,7 @@ function formatList(values) {
 export default function BookingSummaryPage() {
   const navigate = useNavigate();
   const { completedBooking, selectedVehicle, selectedProtection, intake, smartGuardTips, resetBooking } = useBooking();
+  const activities = useRecommendedActivities(selectedVehicle);
 
   const vehicleName = selectedVehicle?.name || selectedVehicle?.model || selectedVehicle?.displayName || 'Vehicle';
   const protectionName = selectedProtection?.name || selectedProtection?.tag || 'Protection';
@@ -33,6 +35,35 @@ export default function BookingSummaryPage() {
       <h2>Booking confirmed</h2>
       <p className="muted">{bookingReference ? `Reference: ${bookingReference}` : 'Your selections were saved.'}</p>
       <p className="muted payment-note">Payment was collected via a placeholder checkout. No real charge was made.</p>
+
+      <div className="selected-vehicle-highlight">
+        {selectedVehicle?.images?.[0] && (
+          <div className="image-wrapper">
+            <img src={selectedVehicle.images[0]} alt={vehicleName} />
+          </div>
+        )}
+        <div>
+          <p className="eyebrow">Your ride</p>
+          <h3>
+            {selectedVehicle?.brand} {selectedVehicle?.model || vehicleName}
+          </h3>
+          <p className="muted">{selectedVehicle?.category || 'Category'}</p>
+          <div className="meta-row">
+            <span>{selectedVehicle?.seats || '—'} seats</span>
+            {selectedVehicle?.transmission && <span>{selectedVehicle.transmission}</span>}
+            {selectedVehicle?.fuelType && <span>{selectedVehicle.fuelType}</span>}
+          </div>
+          {activities.length > 0 && (
+            <div className="activities">
+              {activities.map((activity) => (
+                <span key={activity} className="pill chip">
+                  {activity}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
 
       <div className="summary-grid">
         <div>

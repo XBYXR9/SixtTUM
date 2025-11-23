@@ -16,7 +16,7 @@ const parseNumber = (value) => {
   return Number.isNaN(parsed) ? null : parsed;
 };
 
-const computePickupTimeOfDay = (dateTimeString) => {
+const computeTimeOfDay = (dateTimeString) => {
   if (!dateTimeString) return null;
   const hour = new Date(dateTimeString).getHours();
   if (hour >= 5 && hour < 11) return 'morning';
@@ -47,6 +47,7 @@ export default function IntakeFormPage() {
     purpose: '',
     destinationType: '',
     pickupDateTime: '',
+    dropoffDateTime: '',
     largeSuitcases: '',
     smallBags: '',
     hasStrollerOrSportsGear: false,
@@ -65,7 +66,8 @@ export default function IntakeFormPage() {
   }, []);
 
   const intakePreview = useMemo(() => {
-    const pickupTimeOfDay = computePickupTimeOfDay(form.pickupDateTime);
+    const pickupTimeOfDay = computeTimeOfDay(form.pickupDateTime);
+    const dropoffTimeOfDay = computeTimeOfDay(form.dropoffDateTime);
     return {
       driver: {
         age: parseNumber(form.age),
@@ -82,6 +84,7 @@ export default function IntakeFormPage() {
         purpose: form.purpose || null,
         destinationType: form.destinationType || null,
         pickupDateTime: form.pickupDateTime || null,
+        dropoffDateTime: form.dropoffDateTime || null,
       },
       luggage: {
         largeSuitcases: parseNumber(form.largeSuitcases),
@@ -94,6 +97,7 @@ export default function IntakeFormPage() {
       },
       context: {
         pickupTimeOfDay,
+        dropoffTimeOfDay,
         weatherCondition: form.weatherCondition || null,
       },
     };
@@ -136,7 +140,12 @@ export default function IntakeFormPage() {
       setSelectedVehicle(null);
       setSelectedProtection(null);
       setCompletedBooking(null);
-      navigate('/cars');
+      const targetBookingId = recommendationResult?.bookingId || recommendationResult?.booking?.id;
+      if (targetBookingId) {
+        navigate(`/booking/${targetBookingId}/vehicles`);
+      } else {
+        navigate('/cars');
+      }
     } catch (requestError) {
       setError(requestError.message || 'Something went wrong while submitting the form.');
     } finally {
@@ -160,7 +169,14 @@ export default function IntakeFormPage() {
             <div className="field-grid">
               <label className="field">
                 <span>Age</span>
-                <input type="number" value={form.age} min="16" onChange={handleChange('age')} placeholder="e.g. 34" />
+                <input
+                  type="number"
+                  value={form.age}
+                  min="16"
+                  onChange={handleChange('age')}
+                  placeholder="e.g. 34"
+                  required
+                />
               </label>
               <label className="field">
                 <span>Years with driving license *</span>
@@ -211,8 +227,8 @@ export default function IntakeFormPage() {
               </label>
               <label className="field">
                 <span>Relationship type</span>
-                <select value={form.relationshipType} onChange={handleChange('relationshipType')}>
-                  <option value="">Select</option>
+                <select value={form.relationshipType} onChange={handleChange('relationshipType')} required>
+                  <option value="">Select relationship</option>
                   {relationshipOptions.map((option) => (
                     <option key={option} value={option}>
                       {option}
@@ -253,7 +269,21 @@ export default function IntakeFormPage() {
               </label>
               <label className="field">
                 <span>Pickup date & time</span>
-                <input type="datetime-local" value={form.pickupDateTime} onChange={handleChange('pickupDateTime')} />
+                <input
+                  type="datetime-local"
+                  value={form.pickupDateTime}
+                  onChange={handleChange('pickupDateTime')}
+                  required
+                />
+              </label>
+              <label className="field">
+                <span>Drop-off date & time</span>
+                <input
+                  type="datetime-local"
+                  value={form.dropoffDateTime}
+                  onChange={handleChange('dropoffDateTime')}
+                  required
+                />
               </label>
             </div>
           </section>
@@ -272,6 +302,7 @@ export default function IntakeFormPage() {
                   value={form.largeSuitcases}
                   onChange={handleChange('largeSuitcases')}
                   placeholder="e.g. 2"
+                  required
                 />
               </label>
               <label className="field">
@@ -282,6 +313,7 @@ export default function IntakeFormPage() {
                   value={form.smallBags}
                   onChange={handleChange('smallBags')}
                   placeholder="e.g. 3"
+                  required
                 />
               </label>
               <label className="checkbox-field">
@@ -338,7 +370,7 @@ export default function IntakeFormPage() {
 
               <label className="field">
                 <span>Weather condition</span>
-                <select value={form.weatherCondition} onChange={handleChange('weatherCondition')}>
+                <select value={form.weatherCondition} onChange={handleChange('weatherCondition')} required>
                   <option value="">Select weather</option>
                   {weatherOptions.map((option) => (
                     <option key={option} value={option}>
@@ -381,8 +413,16 @@ export default function IntakeFormPage() {
               <dd>{intakePreview.trip.pickupDateTime || '—'}</dd>
             </div>
             <div>
+              <dt>Drop-off</dt>
+              <dd>{intakePreview.trip.dropoffDateTime || '—'}</dd>
+            </div>
+            <div>
               <dt>Time of day</dt>
               <dd>{intakePreview.context.pickupTimeOfDay || '—'}</dd>
+            </div>
+            <div>
+              <dt>Return time of day</dt>
+              <dd>{intakePreview.context.dropoffTimeOfDay || '—'}</dd>
             </div>
             <div>
               <dt>Budget</dt>

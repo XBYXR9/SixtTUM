@@ -16,12 +16,30 @@ import {
   assignVehicle,
   assignProtection,
   completeBooking,
+  assignAddons,
+  confirmBooking,
 } from './clients/sixtClient.js';
+import {
+  getAddonSelection,
+  recordCompletedBooking,
+  storeAddonSelection,
+  listCompletedBookings,
+} from './services/bookingStateStore.js';
 import { buildRecommendations } from './services/recommendationService.js';
 import { chatIntake, generateProtectionHint } from './services/geminiService.js';
 import { confirmSelection } from './services/bookingService.js';
 import { getEmptyIntake, getMissingFields } from './models/intake.js';
 import { getProfileFromToken, loginWithEmailPassword, signupWithEmailPassword } from './services/auth/authService.js';
+import {
+  ensureBehaviorCategory,
+  getBehaviorCategory,
+  getBehaviorEvents,
+  setBehaviorCategory,
+  recordBehaviorEvents,
+  summarizeBehavior,
+} from './services/behaviorService.js';
+import recommendationsRouter from './routes/recommendations.js';
+import { scoreVehicleForIntake } from './services/recommendationEngine.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -43,6 +61,7 @@ app.use(
   })
 );
 app.use(express.json());
+app.use('/api', recommendationsRouter);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
@@ -112,7 +131,9 @@ app.post('/api/booking', async (req, res) => {
 app.get('/api/booking/:bookingId', async (req, res) => {
   try {
     const booking = await getBooking(req.params.bookingId);
-    res.json(booking);
+    const behaviorCategory = getBehaviorCategory(req.params.bookingId);
+    const behaviorSummary = summarizeBehavior(getBehaviorEvents(req.params.bookingId));
+    res.json({ ...booking, behaviorCategory, behaviorSummary });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -139,7 +160,54 @@ app.get('/api/booking/:bookingId/protections', async (req, res) => {
 app.get('/api/booking/:bookingId/addons', async (req, res) => {
   try {
     const addons = await getAvailableAddons(req.params.bookingId);
+    const selected = getAddonSelection(req.params.bookingId);
+    if (Array.isArray(addons?.addons) && selected?.length) {
+      addons.addons = addons.addons.map((addon) => ({
+        ...addon,
+        isSelected: selected.includes(addon.id),
+      }));
+    }
     res.json(addons);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/booking/:bookingId/behavior/events', async (req, res) => {
+  const { bookingId } = req.params;
+  const { events = [] } = req.body || {};
+  try {
+    const merged = recordBehaviorEvents(bookingId, events);
+    const summary = summarizeBehavior(merged);
+    res.json({ success: true, events: merged, summary });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/booking/:bookingId/behavior-category', async (req, res) => {
+  const { bookingId } = req.params;
+  const { category, events = [] } = req.body || {};
+  try {
+    if (Array.isArray(events) && events.length) {
+      recordBehaviorEvents(bookingId, events);
+    }
+    const resolved = category || ensureBehaviorCategory(bookingId, getBehaviorEvents(bookingId));
+    setBehaviorCategory(bookingId, resolved);
+    res.json({ success: true, behaviorCategory: resolved });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/booking/:bookingId/addons', async (req, res) => {
+  const { bookingId } = req.params;
+  const { addonIds = [], addons = [] } = req.body || {};
+  try {
+    const ids = addonIds.length ? addonIds : addons.map((addon) => addon.id || addon.addonId);
+    const data = await assignAddons(bookingId, ids);
+    storeAddonSelection(bookingId, ids);
+    res.json(data || { success: true, selectedAddonIds: ids });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -166,9 +234,41 @@ app.post('/api/booking/:bookingId/protections/:packageId', async (req, res) => {
 });
 
 app.post('/api/booking/:bookingId/complete', async (req, res) => {
+  const { bookingId } = req.params;
   try {
-    const data = await completeBooking(req.params.bookingId);
+    const data = await completeBooking(bookingId);
+
+    const behaviorCategory = ensureBehaviorCategory(bookingId, getBehaviorEvents(bookingId));
+
+    // Try to enrich the stored record with booking details for dashboard display
+    let bookingDetails = null;
+    try {
+      bookingDetails = await getBooking(bookingId);
+    } catch (fetchError) {
+      console.warn('Unable to fetch booking details for completion record', fetchError.message);
+    }
+
+    recordCompletedBooking({ bookingId, bookingDetails, behaviorCategory });
+    res.json({ ...data, behaviorCategory });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/booking/:bookingId/confirm', async (req, res) => {
+  try {
+    const data = await confirmBooking(req.params.bookingId);
     res.json(data);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.get('/api/bookings', async (req, res) => {
+  const { status } = req.query;
+  try {
+    const bookings = listCompletedBookings(status);
+    res.json({ bookings });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -224,6 +324,29 @@ app.post('/api/sixt/blink', async (req, res) => {
   try {
     const data = await blinkCar();
     res.json({ success: true, data });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/booking/:bookingId/upsell', async (req, res) => {
+  const { bookingId } = req.params;
+  const { offer } = req.body || {};
+  try {
+    const baseBooking = await getBooking(bookingId);
+    const updatedTotal = (baseBooking?.pricing?.totalPrice?.amount || 0) + (offer?.deltaAmount || 0);
+    const response = {
+      ...baseBooking,
+      appliedOffer: offer,
+      pricing: {
+        ...(baseBooking?.pricing || {}),
+        totalPrice: {
+          ...(baseBooking?.pricing?.totalPrice || {}),
+          amount: updatedTotal,
+        },
+      },
+    };
+    res.json(response);
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -338,16 +461,44 @@ app.post('/api/sixt/vehicles', async (req, res) => {
     // Limit to first 50 vehicles to prevent excessive data
     const limitedVehicles = uniqueVehicles.slice(0, 50);
 
+    const scoredVehicles = limitedVehicles
+      .map((vehicle) => {
+        const matchScore = scoreVehicleForIntake(vehicle, intake);
+        const passengers = intake?.group?.totalPassengers || intake?.group?.passengers || 0;
+        const luggage = intake?.luggage?.largeSuitcases || intake?.luggageCount || 0;
+        let label = null;
+
+        if (passengers && vehicle?.passengersCount >= passengers) {
+          label = 'Fits your crew';
+        }
+        if (luggage && vehicle?.bagsCount >= luggage) {
+          label = label ? `${label} · Luggage ready` : 'Luggage ready';
+        }
+        if (!label && matchScore >= 20) {
+          label = 'Recommended for you';
+        }
+
+        return {
+          ...vehicle,
+          matchScore,
+          recommendationLabel: label,
+        };
+      })
+      .sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0));
+
+    const recommendedVehicleId = scoredVehicles?.[0]?.id || scoredVehicles?.[0]?._id;
+
     // Ensure protections and addons are arrays
     const protectionsArray = Array.isArray(protections) ? protections : [];
     const addonsArray = Array.isArray(addons) ? addons : [];
 
-    console.log(`[API] Returning ${limitedVehicles.length} unique vehicles (from ${vehiclesArray.length} total), ${protectionsArray.length} protections, ${addonsArray.length} addons`);
+    console.log(`[API] Returning ${scoredVehicles.length} unique vehicles (from ${vehiclesArray.length} total), ${protectionsArray.length} protections, ${addonsArray.length} addons`);
 
     res.json({
       success: true,
       bookingId,
-      vehiclesOrdered: limitedVehicles,
+      vehiclesOrdered: scoredVehicles,
+      recommendedVehicleId,
       protectionsOrdered: protectionsArray,
       addonsSuggested: addonsArray,
     });

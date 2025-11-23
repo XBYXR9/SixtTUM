@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
 import './AuthPage.css';
 
-export default function AuthPage() {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+export default function AuthPage({ initialMode = 'login' }: { initialMode?: 'login' | 'signup' }) {
+  const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -16,7 +16,7 @@ export default function AuthPage() {
 
   useEffect(() => {
     if (user) {
-      navigate('/');
+      navigate('/trip-form');
     }
   }, [navigate, user]);
 
@@ -47,7 +47,7 @@ export default function AuthPage() {
         await login(email, password);
       }
 
-      navigate('/');
+      navigate('/trip-form');
     } catch (err: any) {
       console.error(err);
       setError(err?.message || 'Something went wrong.');
