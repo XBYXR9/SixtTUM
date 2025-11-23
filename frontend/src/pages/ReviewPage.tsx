@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { confirmBooking, fetchBooking } from '../api/booking';
 import { useBooking } from '../context/BookingContext';
+import { buildBookingTotals, formatMoney } from '../utils/pricing';
+import { useRecommendedActivities } from '../utils/recommendations';
 import './ReviewPage.css';
 
 export default function ReviewPage() {
@@ -20,6 +22,12 @@ export default function ReviewPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+
+  const totals = useMemo(
+    () => buildBookingTotals({ vehicle: selectedVehicle, protection: selectedProtection, addons: selectedAddons }),
+    [selectedVehicle, selectedProtection, selectedAddons],
+  );
+  const activities = useRecommendedActivities(selectedVehicle);
 
   useEffect(() => {
     async function load() {
@@ -40,11 +48,6 @@ export default function ReviewPage() {
     }
     load();
   }, [bookingId]);
-
-  const totalAddonsAmount = (selectedAddons || []).reduce(
-    (sum, addon) => sum + (addon.pricing?.total?.amount || addon.pricing?.displayPrice?.amount || addon.price?.amount || 0),
-    0,
-  );
 
   const handleConfirm = async () => {
     setConfirming(true);
@@ -75,6 +78,42 @@ export default function ReviewPage() {
           </div>
           <div className="pill">Booking {bookingId}</div>
         </div>
+
+        <section className="selected-vehicle-card">
+          <div className="selected-vehicle-visual">
+            {selectedVehicle?.images?.[0] ? (
+              <img src={selectedVehicle.images[0]} alt={selectedVehicle?.name || 'Selected vehicle'} />
+            ) : (
+              <div className="image-fallback">SIXT</div>
+            )}
+            <div className="glow" />
+          </div>
+          <div className="selected-vehicle-info">
+            <p className="eyebrow">Selected vehicle</p>
+            <h3>
+              {selectedVehicle?.brand} {selectedVehicle?.model || selectedVehicle?.name}
+            </h3>
+            <p className="muted">{selectedVehicle?.category || selectedVehicle?.class || 'Category pending'}</p>
+            <div className="vehicle-meta">
+              <span>{selectedVehicle?.seats || selectedVehicle?.passengerCapacity || '—'} seats</span>
+              {selectedVehicle?.luggageCapacity && <span>{selectedVehicle.luggageCapacity} luggage</span>}
+              {selectedVehicle?.transmission && <span>{selectedVehicle.transmission}</span>}
+              {selectedVehicle?.fuelType && <span>{selectedVehicle.fuelType}</span>}
+            </div>
+            {activities.length > 0 && (
+              <div className="recommended-activities">
+                <p className="label">Recommended for this car</p>
+                <div className="chips">
+                  {activities.map((activity) => (
+                    <span key={activity} className="pill chip">
+                      {activity}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
 
         {loading && <div className="skeleton">Loading booking…</div>}
         {error && <div className="error-banner">{error}</div>}
@@ -107,26 +146,19 @@ export default function ReviewPage() {
         <h4>Price overview</h4>
         <div className="summary-row">
           <span>Vehicle</span>
-          <span>{selectedVehicle?.price ? `${selectedVehicle.price} EUR` : '—'}</span>
+          <span>{formatMoney(totals.vehicle)}</span>
         </div>
         <div className="summary-row">
           <span>Protection</span>
-          <span>{selectedProtection?.price ? `${selectedProtection.price} EUR` : 'Included'}</span>
+          <span>{formatMoney(totals.protection)}</span>
         </div>
         <div className="summary-row">
           <span>Add-ons</span>
-          <span>{totalAddonsAmount.toFixed(2)} EUR</span>
+          <span>{formatMoney(totals.addons)}</span>
         </div>
         <div className="summary-row total">
           <span>Total</span>
-          <span>
-            {(
-              (selectedVehicle?.price || 0) +
-              (Number(selectedProtection?.price) || 0) +
-              totalAddonsAmount
-            ).toFixed(2)}{' '}
-            EUR
-          </span>
+          <span>{formatMoney(totals.total)}</span>
         </div>
 
         <div className="actions">
