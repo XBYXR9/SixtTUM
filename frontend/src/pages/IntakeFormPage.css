@@ -1,166 +1,347 @@
-@import '../styles/theme.css';
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mulish:wght@400;700&display=swap');
 
-.intake-layout {
-  display: grid;
-  grid-template-columns: 3fr 1.5fr;
-  gap: 20px;
+:root {
+  --sixt-orange: #ff5f00;
+  --sixt-black: #191919;
+  --sixt-white: #ffffff;
+  --sixt-grey: #f2f2f2;
+  --sixt-dark-grey: #333333;
 }
 
-.intake-card {
-  background: var(--sixt-bg-alt);
-  border: 1px solid #222;
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+.sixt-page-wrapper {
+  background-color: var(--sixt-grey);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 40px 20px;
+  font-family: 'Mulish', sans-serif;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* decorative background slash */
+.sixt-background-deco {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 300px;
+  background: var(--sixt-black);
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 0 100%);
+  z-index: 0;
+}
+
+.sixt-container {
+  width: 100%;
+  max-width: 600px;
+  position: relative;
+  z-index: 1;
+}
+
+/* --- Header --- */
+.sixt-header {
+  color: var(--sixt-white);
+  margin-bottom: 40px;
+  text-align: center;
 }
 
 .eyebrow {
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  font-size: 12px;
   color: var(--sixt-orange);
-  margin: 0 0 4px 0;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-size: 0.85rem;
 }
 
-.intake-card h2 {
-  margin: 0 0 6px 0;
+.sixt-header h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 3.5rem;
+  line-height: 1;
+  margin: 10px 0;
+  letter-spacing: 1px;
 }
 
-.intake-card p.muted {
-  margin-top: 0;
+.sixt-header .highlight {
+  color: var(--sixt-orange);
 }
 
-.muted {
-  color: var(--sixt-muted);
+.subtext {
+  opacity: 0.8;
+  font-size: 1.1rem;
 }
 
-.intake-form {
+/* --- Form Cards --- */
+.sixt-form {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  margin-top: 16px;
+  gap: 20px;
 }
 
-.section-header {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 8px;
+.form-card {
+  background: var(--sixt-white);
+  padding: 25px;
+  border-radius: 0; /* Sharp corners for SIXT style */
+  box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+  position: relative;
+  border-left: 4px solid transparent;
+  transition: border-color 0.3s ease;
 }
 
-.section-header h3 {
-  margin: 0;
+.form-card:hover, .form-card:focus-within {
+  border-left-color: var(--sixt-orange);
 }
 
-.field-grid {
+.card-icon {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  color: var(--sixt-orange);
+  opacity: 0.2;
+}
+
+.form-card h3 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.8rem;
+  margin: 0 0 20px 0;
+  color: var(--sixt-black);
+}
+
+/* --- Inputs --- */
+.input-group {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
 }
 
-.field {
+.input-wrapper {
+  background: var(--sixt-grey);
+  padding: 10px 15px;
+  border: 1px solid transparent;
+  transition: all 0.2s;
+}
+
+.input-wrapper.active {
+  background: var(--sixt-white);
+  border-color: var(--sixt-black);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+.input-wrapper label {
+  display: block;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--sixt-dark-grey);
+  margin-bottom: 4px;
+}
+
+.input-wrapper input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--sixt-black);
+  outline: none;
+}
+
+/* --- Stepper & Chips --- */
+.counter-row {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  background: var(--sixt-bg);
-  border: 1px solid #222;
-  padding: 10px;
-  border-radius: 10px;
-}
-
-.field input,
-.field select,
-.field textarea {
-  border-radius: 8px;
-  padding: 10px;
-  border: 1px solid #333;
-}
-
-.checkbox-field,
-.inline-option {
-  display: inline-flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  background: var(--sixt-bg);
-  border: 1px solid #222;
-  padding: 10px;
-  border-radius: 10px;
+  margin-bottom: 20px;
+  font-weight: 700;
 }
 
-.checkbox-field input,
-.inline-option input {
-  width: 16px;
-  height: 16px;
-}
-
-.inline-options {
+.stepper {
   display: flex;
+  align-items: center;
+  gap: 15px;
+  background: var(--sixt-black);
+  color: white;
+  padding: 5px;
+}
+
+.stepper button {
+  background: transparent;
+  border: none;
+  color: var(--sixt-orange);
+  font-size: 1.5rem;
+  cursor: pointer;
+  width: 30px;
+}
+
+.chips-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
-  flex-wrap: nowrap;
 }
 
-.inline-options.wrap {
-  flex-wrap: wrap;
-}
-
-.option-label {
-  text-transform: capitalize;
-}
-
-.radios {
+.chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 8px;
-}
-
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.form-error {
   padding: 12px;
-  background: rgba(255, 77, 79, 0.12);
-  color: #ffb3b3;
-  border: 1px solid rgba(255, 77, 79, 0.6);
-  border-radius: 10px;
+  border: 1px solid #ddd;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 0.9rem;
 }
 
-.summary-panel {
+.chip:hover {
+  background: #fafafa;
+}
+
+.chip.selected {
+  background: var(--sixt-black);
+  color: var(--sixt-white);
+  border-color: var(--sixt-black);
+}
+
+/* --- Luggage --- */
+.luggage-grid {
+  display: flex;
+  gap: 20px;
+}
+.luggage-item {
+  flex: 1;
+  text-align: center;
+}
+.luggage-item input {
+  width: 100%;
+  text-align: center;
+  font-size: 2rem;
+  font-family: 'Bebas Neue', sans-serif;
+  border: none;
+  border-bottom: 2px solid #ddd;
+  outline: none;
+  padding: 10px;
+}
+.luggage-item input:focus {
+  border-bottom-color: var(--sixt-orange);
+}
+
+/* --- Chat Context Section --- */
+.chat-context-section {
+  margin-top: 20px;
+}
+
+.chat-bubble {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.chat-bubble .avatar {
+  width: 40px;
+  height: 40px;
+  background: var(--sixt-orange);
+  color: white;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.chat-bubble .message-content {
+  background: var(--sixt-white);
+  padding: 15px 20px;
+  border-radius: 0 20px 20px 20px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+}
+
+.message-content h4 {
+  margin: 0 0 5px 0;
+  font-size: 1.1rem;
+}
+
+.message-content p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.chat-options {
+  display: grid;
+  gap: 10px;
+}
+
+.chat-option-btn {
+  background: var(--sixt-white);
+  border: 2px solid transparent;
+  padding: 15px 20px;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  transition: all 0.2s;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.05);
 }
 
-.card {
-  background: var(--sixt-bg-alt);
-  border: 1px solid #222;
-  border-radius: 12px;
-  padding: 16px;
+.chat-option-btn:hover {
+  transform: translateX(5px);
 }
 
-.summary-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+.chat-option-btn.selected {
+  border-color: var(--sixt-orange);
+  background: #fff5ee;
+}
+
+.btn-label {
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--sixt-black);
+}
+
+.btn-sub {
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.check-circle {
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 12px;
+  background: var(--sixt-orange);
+  border-radius: 50%;
+}
+
+/* --- CTA --- */
+.action-area {
+  margin-top: 20px;
+}
+
+.sixt-cta {
+  width: 100%;
+  background: var(--sixt-orange);
+  color: var(--sixt-white);
+  border: none;
+  padding: 20px;
+  font-size: 1.5rem;
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 1px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 10px;
-  margin: 0;
+  transition: background 0.3s;
 }
 
-.summary-grid dt {
-  color: var(--sixt-muted);
-  font-size: 13px;
+.sixt-cta:hover {
+  background: #e05400;
 }
 
-.summary-grid dd {
-  margin: 4px 0 0;
-  font-weight: 600;
-}
-
-.tips {
-  border-color: rgba(255, 95, 0, 0.6);
-  background: rgba(255, 95, 0, 0.08);
-}
-
-@media (max-width: 960px) {
-  .intake-layout {
-    grid-template-columns: 1fr;
-  }
+.sixt-cta:disabled {
+  background: #ccc;
+  cursor: not-allowed;
 }
