@@ -8,7 +8,7 @@ export default function PageLayout() {
         <div className="brand-block">
           <div className="brand-mark">SIXT</div>
           <div>
-            <p className="eyebrow">SmartGuard Lab</p>
+            <p className="eyebrow">Trust Lab</p>
             <h1>SIXT Experience</h1>
             <p className="subtitle">Premium upsell flows in the signature orange + black look</p>
           </div>
